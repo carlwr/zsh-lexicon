@@ -39,6 +39,8 @@ One crate with a lib target and two bins; rejected shapes:
 - a TS MCP fed by a Rust-emitted metadata artifact: two behaviour implementations, so an oracle is still needed
 - prose and limits as committed YAML + JSON Schema: one consumer once the MCP is Rust; constants and strings in Rust are the source
 
+MCP throughput trails `zshref batch` — a benchmark once showed roughly 3–10× on `zsh_docs`, from per-message overhead in rmcp and its stdio transport. Writing stdout inline, bypassing `rmcp::transport::stdio()`, recovered only part of the gap; rejected: tens of lines of workaround for a gap unnoticeable at agent pace.
+
 ## `zsh_docs` takes `key`, not `id`
 
 `key` is resolver input — raw tokens and surface forms (`AUTO_CD`, `> word`) as well as ids.
