@@ -69,7 +69,7 @@ External coverage:
 - `docs/data-sync.md`
 - `docs/cli-policy.md`
 
-Rust, not a TS CLI: several TS CLI frameworks were tried and each fought `--help` quality; clap did not. A small, fast, self-contained binary is the product for a tool agents invoke hundreds of times per session; single-binary TS routes give large binaries and slow startup.
+Rust, not a TS CLI: several TS CLI frameworks were tried and each fought `--help` quality; clap did not. A small, fast, self-contained binary is the product for a tool agents invoke hundreds of times per session; single-binary TS routes give large binaries and slow startup. The experiments and reasons in full: root `docs/decisions/rust-cli.md`.
 
 The tool set keeps the marginal cost of "another adapter" low — the CLI assembles its `clap::Command` by walking it (`src/cli.rs`), tool and field prose included.
 
