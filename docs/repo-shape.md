@@ -48,7 +48,7 @@ Invariants — what the shape was chosen for, and the constraint on any change t
 - one behaviour mirror — the resolvers — owned by the `zshref` crate, checked against a fixture co-released with the lexicon
 - one language crossing, one direction — TS → Rust — carried by data; the mirror above is its only behaviour component
 
-The shape before the 2026 reorg, and why it changed: the tag `pre-reorg` (its `.reorg-work/`).
+The 2026 reorg that produced this shape, and why: `docs/decisions/reorg.md`.
 
 ## Names
 
