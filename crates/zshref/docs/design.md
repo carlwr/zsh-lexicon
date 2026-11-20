@@ -26,7 +26,7 @@ Adapters walk the tool set (`src/tools.rs`) and dispatch through it; nothing els
 
 Structural lock on the tool layer (the spec for its own claim): **scope fence** — `tests/scope_fence.rs`.
 
-Tools are intent-split — lookup with markdown body, fuzzy discovery, enumeration — and stay separate: "search with no query" would be a silent footgun. A uniform output envelope keeps adapters simple. Per-tool surface: `README.md`.
+Tools are intent-split — lookup with markdown body, fuzzy discovery, enumeration — and stay separate: "search with no query" would be a silent footgun. A uniform output envelope keeps adapters simple. Per-tool surface: `src/tools/prose.rs`.
 
 Rejected alternatives:
 

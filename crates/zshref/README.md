@@ -2,6 +2,8 @@
 
 # zshref
 
+MCP server (`zshref-mcp`): [README-MCP.md](https://github.com/carlwr/zsh-lexicon/blob/main/crates/zshref/README-MCP.md).
+
 > **Status: pre-release (alpha).** This crate is developed inside the [`zsh-lexicon`](https://github.com/carlwr/zsh-lexicon) monorepo. Stable install docs are not live yet; alpha crates.io packages exist for packaging validation.
 
 A reference for zsh syntax, as a command-line tool and as a [Model Context Protocol](https://modelcontextprotocol.io) server. Ask what a token is, search the manual, or print the docs for a known element — from a terminal, a script, an agent pipeline, or an MCP-aware client. CLI tool subcommands emit one compact JSON line on stdout per invocation (pass `--pretty` for indented multi-line) — pipe into `jq` for projection. `zshref info` emits pretty-printed JSON; `zshref completions` emits its shell script on stdout instead.
@@ -14,14 +16,12 @@ Built for agents, acceptable for humans. One crate, two faces over the same pars
 - **Pipes and scripts.** Parseable output stays on stdout; errors and warnings stay on stderr. Explicit help/version also uses stdout. Exit codes are stable. `zshref docs --key AUTO_CD | jq ...` is the intended shape, including for LLM agents composing through `sh`.
 - **Protocol-independent.** MCP is young; POSIX CLIs have fifty years of backward-compat. Insurance against whichever agent protocol comes next.
 
-What the MCP server adds: one line in a client config (Claude Code, Claude Desktop, Cursor, VS Code's built-in MCP, Zed, opencode, any generic MCP host) and the same tools appear alongside the client's other MCP servers, selectable by the agent like any built-in — and, unlike most shell-flavored MCP servers, this one never executes shell or touches the host environment.
-
 What both share — and, for most users, the reason to pick either over `man zshall | grep`:
 
 - **Structured, not textual.** Parsed from upstream Yodl source into typed per-category records, not regex-scraped from `man`. Every record carries its own shape; every category carries its own resolver.
 - **Non-trivial resolvers.** `NO_*` negation checked against the real option names (including the `NOTIFY` / `NO_NOTIFY` edge case), single-letter option flags (`-J` / `+J`), redirection decomposition into `groupOp` + tail, parameter-expansion sig matching. The real value-add.
 - **Token-efficient.** `search` and `list` return identity-only rows (no `mdBody`); only `docs` returns the rendered markdown body. The closed category enum surfaces as shell-completion values and clap `PossibleValues`, not prose — callers don't burn tokens recalling category names.
-- **No trust surface.** No shell execution, no subprocess, no network, no filesystem writes, no logs, no caches, no config files, no telemetry, no environment-variable reads beyond terminal presentation — the CLI's `NO_COLOR` / `CLICOLOR_FORCE` color gates, and clap's color and help-width detection (`TERM`, `CLICOLOR`, `CI`, `COLUMNS`, `LINES`); the MCP server reads none. The MCP server's only side effect is writing JSON-RPC frames to stdout (fatal errors to stderr). Structurally enforced by a scope-fence test, not policy.
+- **No trust surface.** No shell execution, no subprocess, no network, no filesystem writes, no logs, no caches, no config files, no telemetry, no environment-variable reads beyond terminal presentation — the CLI's `NO_COLOR` / `CLICOLOR_FORCE` color gates, and clap's color and help-width detection (`TERM`, `CLICOLOR`, `CI`, `COLUMNS`, `LINES`). Structurally enforced by a scope-fence test, not policy.
 
 Primary audience: agent pipelines (Claude Code, Codex CLI, Cursor, shell-wrapped LLM flows). Humans aren't locked out, but every design trade-off picks the agent-first answer.
 
@@ -62,7 +62,7 @@ Prebuilt binaries for macOS (arm64, x64), Linux (x64, arm64) and Windows (x64):
 ```sh
 # npm: both commands, or only the MCP server
 npm i -g @carlwr/zshref          # zshref + zshref-mcp
-npx -y @carlwr/zshref-mcp        # the MCP server, no install (see "MCP server" below)
+npx -y @carlwr/zshref-mcp        # the MCP server, no install (client setup: README-MCP.md)
 
 # the GitHub Release archives, via cargo-binstall (no compile; pinned while no stable release exists)
 cargo binstall zshref@0.1.0-alpha.5
@@ -161,127 +161,6 @@ zshref completions fish | source
 For cached completions (slightly faster startup), write the zsh script to a directory already on your `$fpath` (inspect with `print -l $fpath`), named exactly `_zshref`, with `compinit` running after.
 
 See `zshref completions --help` for other supported shells.
-
-## MCP server
-
-`zshref-mcp` speaks MCP JSON-RPC over stdio; an MCP client launches it — no flags, no environment variables. For introspection, `--help` / `-h` and `--version` / `-V` are available; run in a terminal without flags it prints a hint and exits.
-
-Any MCP-aware client that can spawn a subprocess over stdio can use it. Two forms — via npm with nothing installed, or the binary on `PATH`:
-
-```
-command: npx        args: -y @carlwr/zshref-mcp
-command: zshref-mcp args: none
-```
-
-Per client, the `npx` form; for the binary form replace `npx -y @carlwr/zshref-mcp` with `zshref-mcp` (no args):
-
-```sh
-# Claude Code
-claude mcp add zshref -- npx -y @carlwr/zshref-mcp
-```
-
-```json
-// Claude Desktop: claude_desktop_config.json (macOS: ~/Library/Application Support/Claude/;
-// Windows: %APPDATA%\Claude\), under "mcpServers"; restart Claude Desktop afterwards.
-// Cursor: ~/.cursor/mcp.json (global) or .cursor/mcp.json (per project), same shape.
-{
-  "mcpServers": {
-    "zshref": { "command": "npx", "args": ["-y", "@carlwr/zshref-mcp"] }
-  }
-}
-```
-
-```json
-// VS Code (built-in MCP client): .vscode/mcp.json in the workspace, or the
-// `mcp.servers` block in user/workspace settings.
-{
-  "servers": {
-    "zshref": { "command": "npx", "args": ["-y", "@carlwr/zshref-mcp"] }
-  }
-}
-```
-
-```json
-// Zed: settings.json
-{
-  "context_servers": {
-    "zshref": { "command": { "path": "npx", "args": ["-y", "@carlwr/zshref-mcp"] } }
-  }
-}
-```
-
-```json
-// opencode: opencode.json (per project) or ~/.config/opencode/opencode.json
-{
-  "mcp": {
-    "zshref": { "type": "local", "command": ["npx", "-y", "@carlwr/zshref-mcp"], "enabled": true }
-  }
-}
-```
-
-### Tools
-
-Three tools, one intent axis each; the same three the CLI exposes as subcommands. All return the envelope `{ matches, matchesReturned, matchesTotal }`; `matchesReturned < matchesTotal` means `limit` truncated the result. Only `zsh_docs` carries the rendered markdown body — pair `zsh_search` / `zsh_list` results with `zsh_docs` for the full doc. Every tool advertises an `outputSchema`; responses carry `structuredContent` alongside the JSON text block.
-
-- **`zsh_docs`** — look up the docs for a zsh key (`key`, optional `category`). Resolvers normalize input forms: case-insensitive option matching, underscore stripping, `NO_*` negation, single-letter option flags, redirection decomposition, history event designators. With `category` omitted, every category is tried; a few tokens (`for`, `[[`, `function`, `nocorrect`, `-e`) match in more than one. Rows carry `{ category, id, display, title, mdBody, subKind?, feedback? }` — `title` is the record heading, not repeated in `mdBody`; `feedback` marks a match reached through a lossy normalization.
-
-  ```json
-  { "key": "NO_AUTO_CD" }
-  ```
-
-  ```json
-  {
-    "matches": [
-      {
-        "category": "option",
-        "id": "autocd",
-        "display": "AUTO_CD",
-        "title": "`AUTO_CD`",
-        "mdBody": "```zsh\nsetopt auto_cd     # on\nunsetopt auto_cd   # off\n...",
-        "feedback": { "kind": "input-negated" }
-      }
-    ],
-    "matchesReturned": 1,
-    "matchesTotal": 1
-  }
-  ```
-
-- **`zsh_search`** — fuzzy discovery by name (`query`, optional `category`, `limit`). Ranking: exact id/display > resolver match > prefix > fuzzy score; rows carry `{ category, id, display, subKind?, score }`, no body.
-
-  ```json
-  { "query": "echo", "category": "builtin", "limit": 5 }
-  ```
-
-  ```json
-  {
-    "matches": [
-      { "category": "builtin", "id": "echo", "display": "echo", "score": 1.0 },
-      { "category": "builtin", "id": "echotc", "display": "echotc", "score": 1.0 },
-      { "category": "builtin", "id": "echoti", "display": "echoti", "score": 1.0 }
-    ],
-    "matchesReturned": 3,
-    "matchesTotal": 3
-  }
-  ```
-
-- **`zsh_list`** — enumerate records (optional `category`, `limit`); identity-only rows like `zsh_search`. `{}` lists the first records of every category with `matchesTotal` = every record; `limit: 0` returns counts only.
-
-  ```json
-  { "category": "precmd_modifier", "limit": 2 }
-  ```
-
-  ```json
-  {
-    "matches": [
-      { "category": "precmd_modifier", "id": "-", "display": "-" },
-      { "category": "precmd_modifier", "id": "builtin", "display": "builtin" }
-    ],
-    "matchesReturned": 2,
-    "matchesTotal": 6
-  }
-  ```
-
-For options, `id` is the normalized lookup key (lowercase, underscores stripped) and `display` the human-friendly form; categories with literal identities (builtins, reserved words, …) have `id == display`. The full descriptions and schemas are what `tools/list` — and `zshref schema` — return.
 
 ## More
 

@@ -356,7 +356,7 @@ fn help_is_on_stdout_within_80_columns() {
             "Usage: zshref-mcp",
             "--help",
             "--version",
-            zshref::project_url!(),
+            zshref::mcp_readme_url!(),
         ] {
             assert!(help.contains(needle), "{flag} lacks {needle:?}");
         }

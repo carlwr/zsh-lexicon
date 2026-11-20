@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process"
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -84,6 +85,12 @@ const directory = execFileSync("git", ["rev-parse", "--show-prefix"], {
   .trim()
   .replace(/\/$/, "")
 
+// the thin package's landing page, and the registry entry's: the MCP README
+const mcpReadme = "README-MCP.md"
+if (!existsSync(join(crate, mcpReadme)))
+  throw new Error(`no ${mcpReadme} in ${directory}`)
+const mcpHome = `${meta.repository}/blob/main/${directory}/${mcpReadme}`
+
 // The registry grants `io.github.<owner>/*` to OIDC tokens from the owner's
 // repos, and proves the npm package is ours through its `mcpName`.
 const server = {
@@ -96,7 +103,7 @@ const server = {
     "Offline zsh reference: look up syntax, search the manual, print docs. No shell, no network.",
   version: meta.version,
   repository: { url: meta.repository, source: "github", subfolder: directory },
-  websiteUrl: meta.homepage,
+  websiteUrl: mcpHome,
   packages: [
     {
       registryType: "npm",
@@ -170,6 +177,7 @@ write(
     {
       name: thin.name,
       ...shared,
+      homepage: mcpHome,
       mcpName: server.name,
       bin: { [thin.bin]: `bin/${thin.bin}.js` },
       dependencies: { [fat.name]: meta.version },

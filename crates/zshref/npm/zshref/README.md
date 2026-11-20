@@ -13,4 +13,4 @@ Only the MCP server wanted? `npx -y @carlwr/zshref-mcp` — see [`@carlwr/zshref
 
 Every supported platform's binaries ship in this one package (macOS and Linux on x64 and arm64, Windows on x64); the `bin` entries are tiny launchers that run the one for the current platform — nothing is downloaded at install time. Also available as `cargo install zshref --features mcp`, or as archives on the GitHub release.
 
-Usage, MCP client configuration, tool descriptions: the [project README](https://github.com/carlwr/zsh-lexicon/tree/main/crates/zshref#readme).
+CLI usage: the [project README](https://github.com/carlwr/zsh-lexicon/tree/main/crates/zshref#readme); MCP client setup: [README-MCP.md](https://github.com/carlwr/zsh-lexicon/blob/main/crates/zshref/README-MCP.md).
