@@ -101,6 +101,8 @@ Per layer:
 
 What rots is the specific: paths, identifiers, version pins, counts, UI click-paths, claims about another file's current state.
 
+Exempt: dated snapshots — docs declaring that posture near their top, decision records among them. True as of their date and never updated, their specifics cannot go stale; leave them.
+
 - Prefer the least specific wording that still carries the claim — constraints and intent over enumerated specifics, patterns over exact filenames.
 - Where the data already lives, pull it (an `rg` query, a script call) instead of hand-maintaining prose; what is pulled cannot drift. Reach for this lever often.
 - Cheaply derivable detail: point at the source and state the invariant instead of copying; when a copy is unavoidable, add a drift guard. Sources:
