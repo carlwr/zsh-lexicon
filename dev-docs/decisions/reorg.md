@@ -58,7 +58,7 @@ after    TS zsh-core ──data: corpus JSON + resolver fixture ─────�
          TS zsh-core ──behaviour: resolvers (mirror, fixture-checked) ──▶ Rust zshref
 ```
 
-The principles it settled: `docs/principles.md` §"Cross-project structure". The resulting shape and its invariants: `docs/repo-shape.md`.
+The principles it settled: `dev-docs/principles.md` §"Cross-project structure". The resulting shape and its invariants: `dev-docs/repo-shape.md`.
 
 ## Alternatives weighed
 
@@ -102,7 +102,7 @@ Every step that moved behaviour was gated by before/after captures — complete 
 - one producer; leaves without consumers; one TS → Rust crossing, carried by data, with one bounded mirror
 - gone: build-input fingerprints and their TS re-implementation; the NLP build of the binary and its separate MSRV
 - the stamp machinery: evaluated, kept — `scripts/build/README.md`
-- three documented repo extractions shrank to one, later dropped too: `docs/decisions/no-repo-split.md`
+- three documented repo extractions shrank to one, later dropped too: `dev-docs/decisions/no-repo-split.md`
 - the rationale was dispersed into the live docs and its record deleted; this file restores the story in one place
 
 ## Revisit when

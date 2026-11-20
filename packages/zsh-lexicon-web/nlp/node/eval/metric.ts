@@ -1,4 +1,4 @@
-// The eval metric; definitions and rationale: nlp/docs/nlp.md §"Eval
+// The eval metric; definitions and rationale: nlp/dev-docs/nlp.md §"Eval
 // architecture".
 
 import { byteOrder } from "../../core/text"

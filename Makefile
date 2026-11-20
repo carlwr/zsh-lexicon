@@ -89,7 +89,7 @@ cli-npm-check: artifacts
 # The release workflow under act, dry-run, on the one row act can build here
 # (Apple Silicon runs arm64 containers): every job through both --dry-run
 # publishes and the MCP Registry entry's validation.
-# Docs: crates/zshref/docs/distribution.md.
+# Docs: crates/zshref/dev-docs/distribution.md.
 .PHONY:\
 cli-release-act
 cli-release-act:

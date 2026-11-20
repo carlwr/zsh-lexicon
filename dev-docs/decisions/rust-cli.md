@@ -16,7 +16,7 @@ The CLI is Rust on clap, though the lexicon and resolvers it serves are TypeScri
 
 ## The bar
 
-A framework-neutral CLI policy, written while the TS experiments ran — with agents, its central parts hand-authored by the maintainer — judged each implementation. First `CLI-VISUAL-POLICY.md`; today `crates/zshref/docs/cli-policy.md`. Its first version's core:
+A framework-neutral CLI policy, written while the TS experiments ran — with agents, its central parts hand-authored by the maintainer — judged each implementation. First `CLI-VISUAL-POLICY.md`; today `crates/zshref/dev-docs/cli-policy.md`. Its first version's core:
 
 - streams: stdout for machine output only; help, errors and warnings on stderr; `NO_COLOR`; exit codes 0/1/2
 - `--help` layout: wrapped lines keep their indentation, or the text stays within 80 columns
@@ -67,10 +67,10 @@ With clap the accommodations were few and local — one small handler for the he
 ## Consequences
 
 - the crossing: lexicon data embedded in the binary; the resolvers mirrored in Rust, checked against a fixture the library ships
-  - principles: `docs/principles.md` §"Cross-project structure"
-  - mechanics: `crates/zshref/docs/data-sync.md`
+  - principles: `dev-docs/principles.md` §"Cross-project structure"
+  - mechanics: `crates/zshref/dev-docs/data-sync.md`
 - building from a clone needs both toolchains; installing a release does not
-- the shape that grew around the crossing — TS tool definitions consumed by Rust, later binaries as parity oracles — accumulated the coupling the reorg removed: `docs/decisions/reorg.md`
+- the shape that grew around the crossing — TS tool definitions consumed by Rust, later binaries as parity oracles — accumulated the coupling the reorg removed: `dev-docs/decisions/reorg.md`
 - the MCP server later joined the CLI in one crate: one tool implementation, two adapters
 - the policy outlived the experiments: it governs the Rust CLI, and grew a section on which framework fights are worth picking
 

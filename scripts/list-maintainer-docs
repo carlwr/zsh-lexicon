@@ -18,7 +18,7 @@ OPTIONS:
     on the first defective maintainer-audience file, print and exit
     non-zero:
       - missing or empty 'read-when:'
-      - outside a docs/ dir, or a name not in lowercase kebab-case
+      - outside a dev-docs/ dir, or a name not in lowercase kebab-case
     suppresses normal output
 
   (default)
@@ -63,9 +63,9 @@ handle-file() {
     exit 1
   fi
 
-  if [[ $f != (*/|)docs/* || ${f:t:r} == *[^a-z0-9-]* ]]
+  if [[ $f != (*/|)dev-docs/* || ${f:t:r} == *[^a-z0-9-]* ]]
   then
-    print -u2 -- "$me: $f: belongs in a docs/ dir, named in lowercase kebab-case"
+    print -u2 -- "$me: $f: belongs in a dev-docs/ dir, named in lowercase kebab-case"
     exit 1
   fi
 

@@ -1,4 +1,4 @@
-// The lexicon-derived "mechanical" sentence set (nlp/docs/nlp.md §"Eval
+// The lexicon-derived "mechanical" sentence set (nlp/dev-docs/nlp.md §"Eval
 // architecture", layer B): every entry is generated from the lexicon, so the
 // set is large and free, unlike the hand-curated fixture. Two registers:
 //

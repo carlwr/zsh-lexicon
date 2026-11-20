@@ -44,7 +44,7 @@ Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and 
 - `@carlwr/zshref-mcp` exists from the earlier TS alpha: no manual publish, the old publisher grant is re-pointed; a version number the TS alpha used is burned — the crate version must be past it
   - _pending:_ `npm deprecate` the TS alpha versions the Rust-backed package supersedes; on JSR, deprecate the package outright and revoke its trusted-publisher grant
 - the workflow skips a version already on the registry, so the tag that follows a manual publish completes the pair
-- prerelease dist-tags: root `docs/packaging.md` (`latest` moves by hand)
+- prerelease dist-tags: root `dev-docs/packaging.md` (`latest` moves by hand)
 
 ## Rehearsal
 
@@ -57,7 +57,7 @@ Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and 
 ## After a release
 
 ```sh
-npm view @carlwr/zshref dist-tags; npm view @carlwr/zshref-mcp dist-tags   # `latest` moved? (root docs/packaging.md)
+npm view @carlwr/zshref dist-tags; npm view @carlwr/zshref-mcp dist-tags   # `latest` moved? (root dev-docs/packaging.md)
 npx -y @carlwr/zshref-mcp@<version> --version                              # the npm path, end to end
 curl -fsS https://registry.modelcontextprotocol.io/v0/servers/io.github.carlwr%2Fzshref-mcp/versions/<version> | jq ._meta   # listed?
 cargo binstall -y --install-path /tmp/zshref zshref@<version>              # the archive path (brew install cargo-binstall)

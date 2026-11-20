@@ -9,7 +9,7 @@
 //! `index.json.version` is checked here first, so a stale data source fails
 //! the build on the version rather than on whichever field moved.
 //!
-//! Design: docs/data-sync.md.
+//! Design: dev-docs/data-sync.md.
 
 use std::{
     env, fs,
@@ -119,7 +119,7 @@ fn check_version(source: &Source) {
     assert_eq!(
         version,
         INDEX_VERSION,
-        "{} is version {version}; this crate reads version {INDEX_VERSION} — stale {} data, or a crate behind the format (docs/data-sync.md)",
+        "{} is version {version}; this crate reads version {INDEX_VERSION} — stale {} data, or a crate behind the format (dev-docs/data-sync.md)",
         index.display(),
         source.name
     );
@@ -132,7 +132,7 @@ fn panic_with_help(manifest: &Path, vendored: &Source, monorepo: &Source) -> ! {
            - {monorepo} (monorepo mode; run `make cli` from the repo root)\n\
          \n\
          See {design} for the full design.\n",
-        design = manifest.join("docs/data-sync.md").display(),
+        design = manifest.join("dev-docs/data-sync.md").display(),
         vendored = vendored.json_dir.display(),
         monorepo = monorepo.json_dir.display(),
     );

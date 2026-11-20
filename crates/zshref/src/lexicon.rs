@@ -40,7 +40,7 @@ fn decode_index(bytes: &[u8]) -> Index {
         serde_json::from_slice(bytes).expect("embedded index.json must parse");
     assert_eq!(
         version, INDEX_VERSION,
-        "embedded index.json is version {version}; this crate reads version {INDEX_VERSION} — re-vendor `data/` (docs/data-sync.md)"
+        "embedded index.json is version {version}; this crate reads version {INDEX_VERSION} — re-vendor `data/` (dev-docs/data-sync.md)"
     );
     serde_json::from_slice(bytes).expect("embedded index.json must parse")
 }

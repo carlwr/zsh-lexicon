@@ -93,7 +93,7 @@ Record "why" when it helps future work. Prefer the narrowest discoverable home:
 - subsystem rationale doc for subsystem-level intent
 - principles doc for cross-cutting tradeoffs
 - contributor conventions doc for workflow and conventions
-- a decision record (`docs/decisions/`) for a repo-shaping decision: a dated snapshot of its story and reasons, pointing at the live homes above
+- a decision record (`dev-docs/decisions/`) for a repo-shaping decision: a dated snapshot of its story and reasons, pointing at the live homes above
 - a dedicated doc only when the topic genuinely needs one
 
 Close-call local decisions where neither option was strongly preferred: pin as a short source comment ("considered X; picked Y because …"). Reserve for genuinely local calls — wide-context decisions rot as surrounding code moves.

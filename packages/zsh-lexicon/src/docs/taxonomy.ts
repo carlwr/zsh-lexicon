@@ -68,7 +68,7 @@ const docCategorySet: ReadonlySet<string> = new Set(docCategories)
 export const isDocCategory = (raw: string): raw is DocCategory =>
   docCategorySet.has(raw)
 
-// Order rationale: per entry, here. The walk's design: root docs/design.md
+// Order rationale: per entry, here. The walk's design: root dev-docs/design.md
 // §"The category walk".
 // `param_expn` placement: its sigs are all literal templates (e.g. `${name:-word}`)
 // that no real user-code token will match via `simpleResolver`; the category reaches

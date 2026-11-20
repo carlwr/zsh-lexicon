@@ -33,14 +33,14 @@ second line\
 
 ## Comments
 
-Mandatory before editing or reviewing any comment: `docs/style-md.md` §"Content: code is the ground truth".
+Mandatory before editing or reviewing any comment: `dev-docs/style-md.md` §"Content: code is the ground truth".
 
 ## Conciseness
 
 - Prefer short identifiers.
 - Collapse repeated patterns into shared helpers.
 - Decide conciseness consciously; a mild clarity tradeoff may still be worth it.
-- Metric and line-count bias: `docs/style-md.md` §"Conciseness".
+- Metric and line-count bias: `dev-docs/style-md.md` §"Conciseness".
 
 ## Single source of truth
 

@@ -37,18 +37,18 @@ An arrow reads "consumes, pinned by version"; its label is the mechanism:
 ```
 
 - workspace link: pnpm `workspace:*` onto the upstream's built `dist/`; freshness: `scripts/build/README.md`
-- release assets: zsh-lexicon's release tarballs, packed and vendored by `make vendor` — `crates/zshref/docs/data-sync.md`
+- release assets: zsh-lexicon's release tarballs, packed and vendored by `make vendor` — `crates/zshref/dev-docs/data-sync.md`
 - `zsh-lexicon-web` consumes `zsh-lexicon` at build time only — the index build; the browser bundle is `zsh-lexicon`-free (`packages/zsh-lexicon-web/AGENTS.md`)
 - zsh-lexicon is the only producer; the in-repo consumers are leaves with no consumer of their own
 
-Invariants — what the shape was chosen for, and the constraint on any change to it (principles: `docs/principles.md` §"Cross-project structure"):
+Invariants — what the shape was chosen for, and the constraint on any change to it (principles: `dev-docs/principles.md` §"Cross-project structure"):
 
 - one root of truth; every edge a pinned version of a standard mechanism
 - leaves have no consumers: no freshness oracles, no fingerprints
 - one behaviour mirror — the resolvers — owned by the `zshref` crate, checked against a fixture co-released with the lexicon
 - one language crossing, one direction — TS → Rust — carried by data; the mirror above is its only behaviour component
 
-The 2026 reorg that produced this shape, and why: `docs/decisions/reorg.md`.
+The 2026 reorg that produced this shape, and why: `dev-docs/decisions/reorg.md`.
 
 ## Names
 
@@ -73,7 +73,7 @@ Settled public names:
 
 ## One repo
 
-All products stay in this repo; why: `docs/decisions/no-repo-split.md`.
+All products stay in this repo; why: `dev-docs/decisions/no-repo-split.md`.
 
 ## Detail scope
 

@@ -1,4 +1,4 @@
-// The curated sentence eval (nlp/docs/nlp.md §"Eval architecture", layer B):
+// The curated sentence eval (nlp/dev-docs/nlp.md §"Eval architecture", layer B):
 // every fixture entry ranked as search does it — `rank`, then the lookup-map
 // promote — and each expected item graded on its own rank. `gradeEntries`
 // is the reference grading; the tuning bench regrades cached score inputs
