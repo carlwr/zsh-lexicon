@@ -101,7 +101,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn walk_skips_history_modifiers_but_scoping_finds_them() {
+    fn walk_skips_bare_history_modifiers_but_scoping_finds_them() {
         let lexicon = load_lexicon().expect("load_lexicon");
         let docs = tool(&lexicon);
         let categories = |input: Value| -> Vec<Value> {
@@ -114,5 +114,6 @@ mod tests {
             categories(json!({"key": "h", "category": "history_expn"})),
             [json!("history_expn")]
         );
+        assert_eq!(categories(json!({"key": ":h"})), [json!("history_expn")]);
     }
 }

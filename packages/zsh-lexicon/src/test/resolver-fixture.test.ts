@@ -50,7 +50,7 @@ describe("resolver conformance fixture", () => {
   })
 
   test("walk: admission differs from the scoped answer somewhere", () => {
-    // A history modifier resolves scoped but is declined by the walk.
+    // A bare history modifier resolves scoped but is declined by the walk.
     const scoped = new Map(fixture.cases.history_expn.map(c => [c.input, c]))
     const declined = fixture.walk.filter(c => {
       const sc = scoped.get(c.input)

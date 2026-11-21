@@ -62,7 +62,7 @@ describe("resolveOption (single-letter flags)", () => {
   ])("%s -> undefined", option.miss)
 })
 
-describe("resolveHistory (event designators)", () => {
+describe("resolveHistory", () => {
   const hist = cases("history_expn")
   test.each([
     ["!!", "!!"],
@@ -83,7 +83,7 @@ describe("resolveHistory (event designators)", () => {
     // whitespace is trimmed
     ["  !42  ", "!n"],
     // word-designators / modifiers are documented records: their literal key
-    // hits directly, but no live token resolves to them (misses below)
+    // hits directly
     ["0", "0"],
     ["a", "a"],
     ["n", "n"],
@@ -92,16 +92,96 @@ describe("resolveHistory (event designators)", () => {
     ["!", "!"],
   ])("%s -> %s", hist.hit)
 
+  // An event heads its expansion: the record whatever tail follows — `:`
+  // and words/modifiers, or a word designator whose `:` zsh lets drop.
   test.each([
-    // a modifier in its live `:h` form is not a history token
-    ":h",
+    ["!!:h", "!!"],
+    ["!!$", "!!"],
+    ["!!:s/a/b/", "!!"],
+    ["!42:p", "!n"],
+    ["!42$", "!n"],
+    ["!-2:h", "!-n"],
+    ["!-1*", "!-n"],
+    ["!foo:h", "!str"],
+    ["!foo$", "!str"],
+    ["!#:0", "!#"],
+    ["!?foo?:h", "!?str[?]"],
+    // without its closing `?`, `!?`'s string runs to the end
+    ["!?foo:h", "!?str[?]"],
+    ["!-1:a:h", "!-n"],
+    // event-less: `!` followed by a word designator or modifier
+    ["!$", "!"],
+    ["!^", "!"],
+    ["!*", "!"],
+    ["!:2", "!"],
+    ["!:h", "!"],
+  ])("event + tail: %s -> %s", hist.hit)
+
+  // One word designator or modifier in its `:` form.
+  test.each([
+    [":h", "h"],
+    [":h2", "h"],
+    [":t3", "t"],
+    [":P", "P"],
+    [":x", "x"],
+    [":&", "&"],
+    [":g&", "&"],
+    [":s/a/b/", "s"],
+    [":s/a/b", "s"],
+    [":s:a:b:", "s"],
+    [":gs/a/b/", "s"],
+    [":s/a/b/:G", "s"],
+    // operands are not parsed: may hold `:`
+    [":s/a:b/c/", "s"],
+    [":0", "0"],
+    [":2", "n"],
+    [":^", "^"],
+    [":$", "$"],
+    [":%", "%"],
+    [":*", "*"],
+    [":2-3", "x-y"],
+    [":-3", "x-y"],
+    [":^-$", "x-y"],
+    [":2*", "x*"],
+    [":^*", "x*"],
+    [":2-", "x-"],
+  ])("component: %s -> %s", hist.hit)
+
+  test.each([
     // caret shorthand needs two `^` and a body before the second
     "^^",
     "^foo",
-    // `!!` with extra chars is not a bare designator
+    // text after the expansion that starts no tail: literal, not a token
     "!!bogus",
-    // `!$` is a word-designator, not `!str`
-    "!$",
+    "!42a",
+    "!#x",
+    "!{foo}:h",
+    "!?foo?bar",
+    "!!:",
+    // `-` after `!` starts `!-n` only
+    "!-a",
+    // not history expansions at all
+    "!=",
+    "!=x",
+    "!(x)",
+    "!?",
+    "!??",
+    // a chain is no single record
+    ":a:h",
+    ":h:t",
+    // a placeholder or a non-modifier letter is no component
+    ":n",
+    ":x-y",
+    ":H",
+    ":g",
+    // `s` needs a delimiter; digits only after `h`/`t`
+    ":s",
+    ":gs",
+    ":a2",
+    ":",
+    "::h",
+    ": h",
+    ":-",
     // unrelated tokens
     "unrelated",
     "",
@@ -486,13 +566,24 @@ describe("resolveAll (category walk)", () => {
     expect(hit.feedback).toEqual({ kind: "input-negated" })
   })
 
-  test("history: only event designators are tokens in a walk", () => {
+  test("history: a bare word designator or modifier is no token in a walk", () => {
     // Scoped lookup keeps the modifier/word-designator records reachable.
     expect(resolve(lexicon, "history_expn", "h")?.record.subKind).toBe(
       "modifier",
     )
     expect(categoriesOf("h")).not.toContain("history_expn")
     expect(categoriesOf("!42")).toContain("history_expn")
+  })
+
+  test.each([
+    [":h", "h"],
+    [":P", "P"],
+    [":0", "0"],
+    [":2-$", "x-y"],
+  ])("history: %s names %s alone in a walk", (raw, id) => {
+    expect(
+      resolveAll(lexicon, raw).map(h => [h.record.category, h.record.id]),
+    ).toEqual([["history_expn", id]])
   })
 
   test("nothing resolves: empty", () => {

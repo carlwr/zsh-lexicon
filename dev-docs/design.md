@@ -231,11 +231,11 @@ Ids are **shell-safe slugs**; `display` and `sig` keep the human-readable form (
 
 ### History expansion: grammar components, not independent tokens
 
-`history_expn` resembles short-key categories structurally but models **components** of `![event][:word][:modifier…]`, not parallel standalone tokens. A bare `^` or `:h` is not a zsh token in isolation — unlike `glob_op`, where each record is a single user-code token.
+`history_expn` resembles short-key categories structurally but models **components** of `![event][:word][:modifier…]`, not parallel standalone tokens. A bare `^` or `h` is not a zsh token in isolation — unlike `glob_op`, where each record is a single user-code token.
 
 - **Lexicon keys are templates** (`!n`, `!str`, `h`, …). For modifiers, the id is the bare letter (`h`) and `sig` keeps the documented form (`h [ digits ]`).
-- **`resolveHistory` is intentionally narrow** — event-designators only (same "totality, not utility" posture as `param_expn`); details: its JSDoc.
-- **`subKind` is the typed facet** — event designator, word designator or modifier; the walk admits only the first.
+- **`resolveHistory` names one component** — the event heading an expansion (`!42:p` → `!n`), or one word designator or modifier in its `:` form (`:h`); details: its JSDoc.
+- **`subKind` is the typed facet** — event designator, word designator or modifier; the walk admits the first, and the others in their `:` form.
 
 ### Parameter-expansion identity and shape
 
@@ -387,7 +387,7 @@ The mirror is accepted because it is bounded — it changes only with categories
 `resolveAll` (`zsh-lexicon/resolver`) resolves a token in every category, `classifyOrder` first to last, keeping the hits the categories admit; tight identity resolvers thereby beat `option`'s `no_` stripping and `redirection`'s loose matching (`nocorrect` must not shadow-resolve as a negated option).
 
 - order, per-entry rationale: inline comments on `classifyOrderTuple`, `taxonomy.ts`
-- admission — a category declining a scoped hit that is no token on its own (history word designators, modifiers): `walkAdmits`, zsh-lexicon `src/docs/resolver.ts`
+- admission — a category declining a scoped hit that is no token on its own (bare history word designators, modifiers): `walkAdmits`, zsh-lexicon `src/docs/resolver.ts`
 
 Owned by zsh-lexicon, not the tools: order and admission are lexicon properties (dev-docs/principles.md §"Push decisions downstream"); a walk re-derived per consumer had drifted — one applied the history rule, one did not. Callers: `zsh_docs` with `category` omitted, zsh-lexicon-web's lookup canonicalizer. Rust reads order from `index.json`, mirrors admission as code; the fixture's `walk` section pins both.
 

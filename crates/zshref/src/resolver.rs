@@ -96,16 +96,18 @@ pub fn resolve_in<'lex>(
 pub fn resolve_all<'lex>(lexicon: &'lex Lexicon, raw: &str) -> Vec<ResolvedHit<'lex>> {
     CLASSIFY_ORDER
         .iter()
-        .filter_map(|&cat| resolve_in(lexicon, cat, raw).filter(walk_admits))
+        .filter_map(|&cat| resolve_in(lexicon, cat, raw).filter(|h| walk_admits(h, raw)))
         .collect()
 }
 
-/// Per-category admission to the walk: `history_expn` counts only for event
-/// designators — a bare word designator or modifier (`0`, `h`) is not a
-/// history token, though the scoped lookup keeps finding it. Mirrors
-/// `walkAdmits`.
-fn walk_admits(h: &ResolvedHit) -> bool {
-    h.category.as_str() != "history_expn" || h.rec.sub_kind() == Some("event-designator")
+/// Per-category admission to the walk: `history_expn` counts for event
+/// designators, and for word designators and modifiers in their `:` form —
+/// a bare one (`0`, `h`) is not a history token, though the scoped lookup
+/// keeps finding it. Mirrors `walkAdmits`.
+fn walk_admits(h: &ResolvedHit, raw: &str) -> bool {
+    h.category.as_str() != "history_expn"
+        || h.rec.sub_kind() == Some("event-designator")
+        || raw.trim().starts_with(':')
 }
 
 fn make_hit<'lex>(
@@ -328,54 +330,25 @@ fn resolve_option_flag<'lex>(
     })
 }
 
+/// History resolver: a `:`-led token is one word designator or modifier; any
+/// other names the event designator heading it, tail unvalidated. Mirrors
+/// `resolveHistory`.
 fn resolve_history<'lex>(
     lexicon: &'lex Lexicon,
     cat: DocCategory,
     raw: &str,
 ) -> Option<ResolvedHit<'lex>> {
-    let key = history_key(raw.trim())?;
-    find_by_id(lexicon, cat, key, None)
+    let t = raw.trim();
+    if let Some(c) = t.strip_prefix(':') {
+        return resolve_history_component(lexicon, cat, c);
+    }
+    find_by_id(lexicon, cat, history_event_key(t)?, None)
 }
 
-fn history_key(t: &str) -> Option<&'static str> {
-    if t == "!!" {
-        return Some("!!");
-    }
-    if t == "!#" {
-        return Some("!#");
-    }
-    if t.starts_with("!{") && t.ends_with('}') && t.len() > 3 {
-        return Some("!{...}");
-    }
-
-    if let Some(rest) = t.strip_prefix("!?") {
-        if rest.is_empty() {
-            return None;
-        }
-        let body = rest.strip_suffix('?').unwrap_or(rest);
-        return (!body.is_empty()).then_some("!?str[?]");
-    }
-
-    if let Some(rest) = t.strip_prefix("!-") {
-        return (!rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit())).then_some("!-n");
-    }
-
-    if let Some(rest) = t.strip_prefix('!') {
-        if rest.is_empty() {
-            return None;
-        }
-        if rest.chars().all(|c| c.is_ascii_digit()) {
-            return Some("!n");
-        }
-        if matches!(rest, "$" | "^" | "%" | "*") {
-            return None;
-        }
-        return rest
-            .chars()
-            .all(|c| c != '!' && !c.is_whitespace())
-            .then_some("!str");
-    }
-
+/// Mirrors `historyEventKey`: the branches dispatch on the character
+/// after `!`, so a `!str` word never starts with one that starts another
+/// event form.
+fn history_event_key(t: &str) -> Option<&'static str> {
     if let Some(rest) = t.strip_prefix('^') {
         let second = rest.find('^')?;
         if second == 0 {
@@ -384,7 +357,112 @@ fn history_key(t: &str) -> Option<&'static str> {
         return (!rest[second + 1..].is_empty()).then_some("!!");
     }
 
-    None
+    let rest = t.strip_prefix('!')?;
+    if let Some(tail) = rest.strip_prefix('!') {
+        return is_event_tail(tail).then_some("!!");
+    }
+    if let Some(tail) = rest.strip_prefix('#') {
+        return is_event_tail(tail).then_some("!#");
+    }
+    if let Some(body) = rest.strip_prefix('{') {
+        return (body.len() > 1 && body.ends_with('}')).then_some("!{...}");
+    }
+    if let Some(body) = rest.strip_prefix('?') {
+        // The string runs to a closing `?`, or to the end.
+        return match body.split_once('?') {
+            None => !body.is_empty(),
+            Some((s, tail)) => !s.is_empty() && is_event_tail(tail),
+        }
+        .then_some("!?str[?]");
+    }
+    if let Some(n) = rest.strip_prefix('-') {
+        return after_digits(n).filter(|t| is_event_tail(t)).map(|_| "!-n");
+    }
+    if let Some(tail) = after_digits(rest) {
+        return is_event_tail(tail).then_some("!n");
+    }
+    if rest.starts_with(['=', '(']) {
+        return None; // not a history expansion
+    }
+    let end = rest
+        .find(|c: char| c.is_whitespace() || "!:^$*%".contains(c))
+        .unwrap_or(rest.len());
+    let (word, tail) = rest.split_at(end);
+    match word {
+        "" => (!tail.is_empty() && is_event_tail(tail)).then_some("!"),
+        _ => is_event_tail(tail).then_some("!str"),
+    }
+}
+
+/// What follows a non-empty leading digit run; `None` without one.
+fn after_digits(s: &str) -> Option<&str> {
+    let tail = s.trim_start_matches(|c: char| c.is_ascii_digit());
+    (tail.len() < s.len()).then_some(tail)
+}
+
+/// Mirrors `EVENT_TAIL`, optional: empty, `:` and more, or a colon-less word
+/// designator (`^`, `$`, `*`, `%` and more).
+fn is_event_tail(tail: &str) -> bool {
+    tail.is_empty()
+        || tail.strip_prefix(':').is_some_and(|r| !r.is_empty())
+        || tail.starts_with(['^', '$', '*', '%'])
+}
+
+/// One word designator or modifier, its `:` stripped. Mirrors
+/// `resolveHistoryComponent`: a modifier key must name a modifier record.
+fn resolve_history_component<'lex>(
+    lexicon: &'lex Lexicon,
+    cat: DocCategory,
+    c: &str,
+) -> Option<ResolvedHit<'lex>> {
+    if let Some(key) = word_designator_key(c) {
+        return find_by_id(lexicon, cat, key, None);
+    }
+    find_by_id(lexicon, cat, modifier_key(c)?, None)
+        .filter(|h| h.rec.sub_kind() == Some("modifier"))
+}
+
+/// Mirrors `wordDesignatorKey`.
+fn word_designator_key(c: &str) -> Option<&str> {
+    if matches!(c, "0" | "^" | "$" | "%" | "*") {
+        return Some(c);
+    }
+    if is_word_number(c) {
+        return Some("n");
+    }
+    if let Some((x, y)) = c.split_once('-') {
+        if y.is_empty() {
+            return is_range_word(x).then_some("x-");
+        }
+        return ((x.is_empty() || is_range_word(x)) && is_range_word(y)).then_some("x-y");
+    }
+    c.strip_suffix('*')
+        .filter(|x| is_range_word(x))
+        .map(|_| "x*")
+}
+
+fn is_word_number(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_digit())
+}
+
+/// Mirrors `WORD`: a range endpoint.
+fn is_range_word(s: &str) -> bool {
+    matches!(s, "^" | "$") || is_word_number(s)
+}
+
+/// Mirrors `modifierKey`.
+fn modifier_key(c: &str) -> Option<&str> {
+    let unglobal = c.strip_prefix('g').unwrap_or(c);
+    if unglobal.strip_prefix('s').is_some_and(|r| !r.is_empty()) {
+        return Some("s");
+    }
+    if unglobal == "&" {
+        return Some("&");
+    }
+    if c.strip_prefix(['h', 't']).is_some_and(is_word_number) {
+        return Some(&c[..1]);
+    }
+    (c.chars().count() == 1 && c != "s").then_some(c)
 }
 
 fn resolve_parens_agnostic_flag<'lex>(

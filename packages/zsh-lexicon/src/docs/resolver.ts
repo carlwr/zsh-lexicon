@@ -162,33 +162,104 @@ function redirTailPattern(groupOp: string, tail: string): string {
 }
 
 /**
- * History resolver — event-designators only.
+ * History resolver. An expansion composes `<event>[:<word>][:<modifier>…]`;
+ * a token names one record:
  *
- * Word-designators (`0`, `a`, `n`, `x-y`, ...) and modifiers (`h`, `s/l/r[/]`,
- * ...) only carry meaning after an event designator; a bare `0` or `a` is
- * never a history token. Same "totality, not utility" posture as `param_expn`.
+ * - led by an event designator: that event (`!42` → `!n`), whatever word
+ *   designators and modifiers follow — the tail is not validated (`!42:p` →
+ *   `!n`; `!$` → `!`, the event-less form)
+ * - led by `:`: one word designator or modifier, in the form zsh writes it
+ *   after an event, in `${name:…}` and in `*(:…)` (`:h2` → `h`, `:2-$` →
+ *   `x-y`); a chain (`:a:h`) is no single record and misses
+ *
+ * A bare word designator or modifier (`0`, `h`) is no history token: only
+ * the direct step finds it, and the walk declines it (`walkAdmits`).
  */
 function resolveHistory(
   lexicon: Lexicon,
   raw: string,
 ): ResolvedHit<"history_expn"> | undefined {
-  return resolveByKey(lexicon, "history_expn", raw, matchHistoryKey)
+  const t = raw.trim()
+  return t.startsWith(":")
+    ? resolveHistoryComponent(lexicon, t.slice(1))
+    : resolveByKey(lexicon, "history_expn", t, historyEventKey)
 }
 
-// First match wins; order matters (e.g. `!!` before `!str`).
-const HISTORY_KEYS: readonly (readonly [RegExp, string])[] = [
-  [/^!!$/, "!!"],
-  [/^!#$/, "!#"],
-  [/^!\{.+\}$/, "!{...}"], // literal lexicon template
-  [/^!\?.+\??$/, "!?str[?]"],
-  [/^!-\d+$/, "!-n"],
-  [/^!\d+$/, "!n"],
-  [/^![^!$^%*\s]+$/, "!str"],
-  [/^\^[^^]+\^.+$/, "!!"], // `^foo^bar^` is `!!:s^foo^bar^`; modifiers may follow
-]
+// What may follow an event: `:` and a word designator or modifiers, or a
+// word designator whose `:` zsh lets drop (`!!$`) — one starting `^`, `$`,
+// `*` or `%`; `-` (`!!-2`) is left out, as after a bare `!` it starts `!-n`.
+const EVENT_TAIL = String.raw`(?::.+|[\^$*%].*)`
 
-function matchHistoryKey(t: string): string | undefined {
-  return HISTORY_KEYS.find(([re]) => re.test(t))?.[1]
+// `!str`'s word cannot start with what starts another event form or turns
+// expansion off (`!=`, `!(`), and ends where a tail starts.
+const EVENT_STR = String.raw`[^\s!:^$*%=(#?{\d-][^\s!:^$*%]*`
+
+/** First-match-wins lookup over anchored regex sources and their keys. */
+function keyTable(
+  rows: readonly (readonly [string, string])[],
+): (t: string) => string | undefined {
+  const res = rows.map(
+    ([src, key]) => [new RegExp(`^${src}$`, "s"), key] as const,
+  )
+  return t => res.find(([re]) => re.test(t))?.[1]
+}
+
+// Order matters (e.g. `!!` before `!str`). Text that starts no tail is
+// literal text after the expansion (`!!foo`, `!42a`): a miss.
+const historyEventKey = keyTable([
+  [`!!${EVENT_TAIL}?`, "!!"],
+  [`!#${EVENT_TAIL}?`, "!#"],
+  [String.raw`!\{.+\}`, "!{...}"], // braces insulate: modifiers go inside
+  [String.raw`!\?[^?]+(?:\?${EVENT_TAIL}?)?`, "!?str[?]"],
+  [String.raw`!-\d+${EVENT_TAIL}?`, "!-n"],
+  [String.raw`!\d+${EVENT_TAIL}?`, "!n"],
+  [`!${EVENT_STR}${EVENT_TAIL}?`, "!str"],
+  [`!${EVENT_TAIL}`, "!"],
+  [String.raw`\^[^^]+\^.+`, "!!"], // `^foo^bar^` is `!!:s^foo^bar^`; modifiers may follow
+])
+
+/**
+ * One word designator or modifier, its leading `:` stripped. A modifier key
+ * must name a modifier record: the bare-letter form would otherwise reach
+ * the word designator `n`.
+ */
+function resolveHistoryComponent(
+  lexicon: Lexicon,
+  c: string,
+): ResolvedHit<"history_expn"> | undefined {
+  const historyHit = (key: string) =>
+    hitAt(lexicon, "history_expn", mkDocumented("history_expn", key))
+  const word = wordDesignatorKey(c)
+  if (word !== undefined) return historyHit(word)
+  const mod = modifierKey(c)
+  const hit = mod === undefined ? undefined : historyHit(mod)
+  return hit?.record.subKind === "modifier" ? hit : undefined
+}
+
+// A range endpoint: a word number, `^` or `$`.
+const WORD = String.raw`(?:\d+|[\^$])`
+
+// A word number before the ranges.
+const wordDesignatorTemplateKey = keyTable([
+  [String.raw`\d+`, "n"],
+  [`${WORD}?-${WORD}`, "x-y"],
+  [String.raw`${WORD}\*`, "x*"],
+  [`${WORD}-`, "x-"],
+])
+
+function wordDesignatorKey(c: string): string | undefined {
+  return /^[0^$%*]$/.test(c) ? c : wordDesignatorTemplateKey(c)
+}
+
+// Beyond the bare letter: `h` and `t` take a digit run; `s` takes a
+// delimiter, then operands — not parsed, as they may hold `:` (`s/a:b/c/`),
+// so a chain after them goes unnoticed; `s` and `&` take a `g` prefix.
+function modifierKey(c: string): string | undefined {
+  if (/^g?s./s.test(c)) return "s"
+  if (/^g?&$/.test(c)) return "&"
+  const digitsTaker = c.match(/^([ht])\d+$/)?.[1]
+  if (digitsTaker) return digitsTaker
+  return c.length === 1 && c !== "s" ? c : undefined
 }
 
 // Single-letter flag categories. Lexicon keys are letters (`e`, `U`, `i`);
@@ -503,16 +574,21 @@ export function resolve<K extends DocCategory>(
 
 /**
  * Per-category admission to the category walk (`resolveAll`): a category
- * declines a scoped hit whose record is not a token on its own. Absent
- * admits every hit.
+ * declines a scoped hit whose input does not make its record a token on its
+ * own. Absent admits every hit.
  */
 const walkAdmits: {
-  readonly [K in DocCategory]?: (record: DocRecordMap[K]) => boolean
+  readonly [K in DocCategory]?: (
+    record: DocRecordMap[K],
+    raw: string,
+  ) => boolean
 } = {
   // Word designators and modifiers only mean something after an event
-  // designator: a bare `h` or `0` is not a history token. The scoped lookup
-  // keeps finding them — `history_expn` stays total over its keys.
-  history_expn: rec => rec.subKind === "event-designator",
+  // designator: a bare `h` or `0` is not a history token, `:h` names the
+  // modifier. The scoped lookup keeps finding bare ones — `history_expn`
+  // stays total over its keys.
+  history_expn: (rec, raw) =>
+    rec.subKind === "event-designator" || raw.trim().startsWith(":"),
 }
 
 /**
@@ -546,9 +622,9 @@ function resolveAdmitted<K extends DocCategory>(
   const hit = resolve(lexicon, cat, raw)
   if (!hit) return undefined
   const admits = walkAdmits[cat] as
-    | ((record: DocRecordMap[K]) => boolean)
+    | ((record: DocRecordMap[K], raw: string) => boolean)
     | undefined
-  return admits === undefined || admits(hit.record) ? hit : undefined
+  return admits === undefined || admits(hit.record, raw) ? hit : undefined
 }
 
 // --- Resolver feedback ------------------------------------------------------
