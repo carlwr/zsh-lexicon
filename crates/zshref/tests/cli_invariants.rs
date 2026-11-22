@@ -91,6 +91,7 @@ fn viable_args(sub: &str) -> &'static [&'static str] {
     match sub {
         "list" => &["list"],
         "search" => &["search", "--query=AUTO_CD"],
+        "mentions" => &["mentions", "--text=AUTO_CD"],
         _ => panic!("no viable baseline for {sub:?}"),
     }
 }
@@ -159,6 +160,16 @@ fn cli_equals_batch() {
             "zsh_search",
             &["search", "--query", "AUTO_CD"],
             json!({"query": "AUTO_CD"}),
+        ),
+        (
+            "zsh_mentions",
+            &["mentions", "--text", "ksharrays"],
+            json!({"text": "ksharrays"}),
+        ),
+        (
+            "zsh_mentions",
+            &["mentions", "--text", "ksharrays", "--text", "$match"],
+            json!({"text": ["ksharrays", "$match"]}),
         ),
     ];
     for (tool, args, input) in cases {

@@ -6,7 +6,7 @@
 //! never CLI flags (`--category`) or JSON syntax; keep the tone neutral.
 
 use super::ToolName;
-use super::schema::DEFAULT_LIMIT;
+use super::mentions::MAX_SNIPPETS;
 use super::text::{Body, Prose, Target, body};
 use crate::lexicon::{CLASSIFY_ORDER, Index};
 use indoc::{formatdoc, indoc};
@@ -14,16 +14,26 @@ use indoc::{formatdoc, indoc};
 /// The suite cheat-sheet: MCP `instructions` and the tail of `zshref
 /// --help`. Kept short — terminal users scan, context windows are finite.
 pub fn preamble(t: Target) -> Body {
-    let [docs, search, list] =
-        [ToolName::Docs, ToolName::Search, ToolName::List].map(|s| t.tool(s));
-    let w = docs.len().max(search.len()).max(list.len());
+    let [docs, search, list, mentions] = [
+        ToolName::Docs,
+        ToolName::Search,
+        ToolName::List,
+        ToolName::Mentions,
+    ]
+    .map(|s| t.tool(s));
+    let w = [&docs, &search, &list, &mentions]
+        .iter()
+        .map(|s| s.len())
+        .max()
+        .unwrap_or(0);
     body![formatdoc! {"
         Tool → intent:
           {docs:<w$} → look up docs for a zsh key (raw token or canonical id)
           {search:<w$} → fuzzy-match on tokens/ids → returns ids
           {list:<w$} → enumerate records         → returns ids
+          {mentions:<w$} → literal text in records   → returns ids + snippets
 
-          (feed search/list `id` back to {docs} as `key`, with its `category`)
+          (feed search/list/mentions `id` back to {docs} as `key`, with its `category`)
     "}]
 }
 
@@ -33,6 +43,7 @@ pub fn title(name: ToolName) -> &'static str {
         ToolName::Docs => "Look up zsh docs",
         ToolName::Search => "Search zsh reference",
         ToolName::List => "List zsh records",
+        ToolName::Mentions => "Find zsh mentions",
     }
 }
 
@@ -54,8 +65,8 @@ const RESOLUTION: &str = indoc! {"
       %1                job_spec  %number
 "};
 
-/// `value` column in resolver order, labelled from `index.json`.
-fn category_table(index: &Index) -> String {
+/// One line per category in resolver order, labelled from `index.json`.
+fn category_rows(index: &Index) -> String {
     let width = CLASSIFY_ORDER
         .iter()
         .map(|c| c.as_str().len())
@@ -68,14 +79,27 @@ fn category_table(index: &Index) -> String {
             format!("  {c:<width$}      {label}")
         })
         .collect();
-    format!("  value\n  -----\n{}", rows.join("\n"))
+    rows.join("\n")
 }
+
+/// The JSON side's valid-values table: the rows under a `value` header.
+fn category_table(index: &Index) -> String {
+    format!("  value\n  -----\n{}", category_rows(index))
+}
+
+/// Terminal `category` help points here: the trailing `Categories:` section
+/// of root and tool-subcommand `--help`, one value per line.
+pub fn categories_section(index: &Index) -> String {
+    format!("Categories:\n{}", category_rows(index))
+}
+
+const SEE_CATEGORIES: &str = "Valid values: see Categories below.";
 
 /// `docs` and `search` name the lexicon's zsh tag so agents know which zsh
 /// the reference is; `list` does not repeat it (enumeration only).
 pub fn docs(index: &Index) -> Prose {
     let tag = &index.zsh_upstream.tag;
-    Prose::new("look up bundled zsh reference docs", |t| {
+    Prose::new("full docs for a zsh token or id you know", |t| {
         body![
             format!(
                 "Render markdown for a zsh token or canonical id from the bundled static {tag} reference."
@@ -108,7 +132,7 @@ pub fn docs(index: &Index) -> Prose {
 
 pub fn search(index: &Index) -> Prose {
     let tag = &index.zsh_upstream.tag;
-    Prose::new("fuzzy-search the zsh reference by id/display", |t| {
+    Prose::new("fuzzy match on names only, not descriptions", |t| {
         body![
             format!(
                 "Find candidate records in the bundled static {tag} reference by id/display heading."
@@ -145,7 +169,7 @@ pub fn search(index: &Index) -> Prose {
 }
 
 pub fn list() -> Prose {
-    Prose::new("enumerate the zsh reference (id-only; no markdown)", |t| {
+    Prose::new("enumerate names (ids only; no markdown)", |t| {
         body![
             "Return id/display records from the bundled static zsh reference.",
             format!(
@@ -166,6 +190,53 @@ pub fn list() -> Prose {
                 — when applicable:
                   subKind            category facet (categories that have one)
             "},
+            t.only(Target::Json, SAFETY),
+        ]
+    })
+}
+
+/// Literal-text lookup across record names and bodies: where else a token
+/// is documented. Kept narrow in tone — `docs` stays the entry point.
+pub fn mentions(index: &Index) -> Prose {
+    let tag = &index.zsh_upstream.tag;
+    Prose::new("find docs containing exact text (case-sensitive)", |t| {
+        body![
+            format!(
+                "Find records in the bundled static {tag} reference whose name or rendered markdown contains every `text`: where else a token is documented, beyond its own record."
+            ),
+            format!(
+                "For what a token is, use {}; {} finds where else it matters.",
+                t.tool(ToolName::Docs),
+                t.tool(ToolName::Mentions)
+            ),
+            "Matched literally against markdown: a description or phrase rarely matches, and markup between words breaks phrases. Prefer short tokens.",
+            indoc! {"
+                Ranking:
+                  1. name match
+                  2. most hits
+                  3. lexicon order
+            "},
+            formatdoc! {"
+                Output object properties:
+                  matches[]          matched records
+                  matchesReturned    returned match count
+                  matchesTotal       total match count
+                  alsoSearched[]     canonical option names also searched (when applicable)
+
+                  Each matches[] element — always:
+                    category           doc category
+                    id                 canonical id
+                    display            zsh-facing name
+                    hits               occurrences of any `text` in this record
+                    snippets[]         markdown excerpts around the hits (up to {MAX_SNIPPETS})
+
+                  — when applicable:
+                    subKind            category facet (categories that have one)
+            "},
+            format!(
+                "No full body. Use {} for full docs.",
+                t.tool(ToolName::Docs)
+            ),
             t.only(Target::Json, SAFETY),
         ]
     })
@@ -196,16 +267,36 @@ pub fn query() -> Prose {
     })
 }
 
+pub fn text() -> Prose {
+    Prose::new("exact text to find, one or more (required)", |t| {
+        body![
+            "exact text to find in record names and bodies",
+            "Exact, case-sensitive substring; no regex, no fuzzy. Short literal text — a name or code fragment, not a description: `KSH_ARRAYS`, `$match`, `zle -N`, `(#b)`.",
+            t.only(
+                Target::Terminal,
+                "Repeatable: a record must contain every given value."
+            ),
+            t.only(
+                Target::Json,
+                "A string, or an array of strings: a record must contain every one."
+            ),
+            "A value that is another spelling of a shell option name (`ksharrays`, `NO_KSH_ARRAYS`) also matches the canonical name (`KSH_ARRAYS`); `alsoSearched` then lists it.",
+            "An empty or whitespace value returns no matches.",
+        ]
+    })
+}
+
 /// `docs` walks the resolver order the table is rendered in, one match per
 /// category at most — the only tool whose help may claim that order.
 pub fn docs_category(index: &Index) -> Prose {
-    Prose::new("restrict to one category", |_| {
+    Prose::new("restrict to one category", |t| {
         body![
             "restrict to one doc category",
             "With a category set, at most one match is returned.",
             "If omitted, all categories are tried in the order given below, yielding at most one match per category.",
-            "Valid values:",
-            category_table(index),
+            t.only(Target::Terminal, SEE_CATEGORIES),
+            t.only(Target::Json, "Valid values:"),
+            t.only(Target::Json, category_table(index)),
         ]
     })
 }
@@ -214,24 +305,25 @@ pub fn docs_category(index: &Index) -> Prose {
 /// `--category`: no order claim — `search` ranks by relevance, `list`
 /// enumerates in lexicon order.
 pub fn filter_category(index: &Index) -> Prose {
-    Prose::new("restrict to one category", |_| {
+    Prose::new("restrict to one category", |t| {
         body![
             "restrict to one doc category",
             "If omitted, all categories are included.",
-            "Valid values:",
-            category_table(index),
+            t.only(Target::Terminal, SEE_CATEGORIES),
+            t.only(Target::Json, "Valid values:"),
+            t.only(Target::Json, category_table(index)),
         ]
     })
 }
 
-pub fn limit() -> Prose {
+pub fn limit(default: u32) -> Prose {
     Prose::new(
-        format!("max. matches to return (default: {DEFAULT_LIMIT})"),
+        format!("max. matches to return (default: {default})"),
         |_| {
             body![
                 "limit the number of matches to return",
                 "Use 0 for the total count only (no matches).",
-                format!("Default: {DEFAULT_LIMIT}"),
+                format!("Default: {default}"),
             ]
         },
     )

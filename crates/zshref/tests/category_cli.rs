@@ -1,4 +1,6 @@
-//! CLI-facing category validation.
+//! CLI-facing category validation and `--help` placement.
+
+mod common;
 
 use std::process::Command;
 
@@ -10,6 +12,7 @@ fn invalid_category_is_bad_input() {
         &["docs", "--key=AUTO_CD", "--category=not_a_category"],
         &["search", "--query=AUTO_CD", "--category=not_a_category"],
         &["list", "--category=not_a_category"],
+        &["mentions", "--text=AUTO_CD", "--category=not_a_category"],
     ];
 
     for args in cases {
@@ -52,26 +55,48 @@ fn stdout(args: &[&str]) -> String {
 }
 
 #[test]
-fn root_help_documents_category_in_options() {
+fn help_lists_categories_one_per_line_in_a_trailing_section() {
     // `--category` lives on the tool subcommands; root `--help` documents it
-    // in `Options:` (alongside `--pretty`), with the valid-values table — the
-    // top-level surface where readers look first.
-    let help = stdout(&["--help"]);
-    let options = help
-        .split_once("\nOptions:\n")
-        .map(|(_, tail)| tail)
-        .unwrap_or_else(|| panic!("root --help has no Options section:\n{help}"));
-    assert!(
-        options.contains("--category"),
-        "root --help Options must document --category:\n{help}"
-    );
-    // A couple of categories from the rendered list — guards that the
-    // valid-values table reached the root option, not just the flag name.
-    for cat in ["conditional_op", "glob_qualifier"] {
+    // in `Options:` too (alongside `--pretty`). In every help that has it,
+    // the option points at a trailing `Categories:` section listing every
+    // value on a line of its own — kept out of `Options:` so the options
+    // stay scannable, one item per line so nothing is cut mid-list.
+    let mut expected = common::doc_categories().to_vec();
+    expected.sort();
+    let mut helps = vec![("root".to_owned(), stdout(&["--help"]))];
+    for tool in &common::tool_set().tools {
+        let name = tool.name.to_string();
+        let help = stdout(&[&name, "--help"]);
+        helps.push((name, help));
+    }
+    for (name, help) in helps {
+        let (_, options) = help
+            .split_once("\nOptions:\n")
+            .unwrap_or_else(|| panic!("{name} --help has no Options section:\n{help}"));
+        let (_, category) = options
+            .split_once("--category <CATEGORY>\n")
+            .unwrap_or_else(|| panic!("{name} --help Options must document --category:\n{help}"));
+        // The option's block: the blank or 10-space-indented lines after it.
+        let block: Vec<&str> = category
+            .lines()
+            .take_while(|l| l.is_empty() || l.starts_with("          "))
+            .collect();
         assert!(
-            options.contains(cat),
-            "root --help --category must list `{cat}`:\n{help}"
+            block.iter().any(|l| l.contains("see Categories below")),
+            "{name}: --category must point at the Categories section:\n{help}"
         );
+        let (_, section) = help
+            .rsplit_once("\nCategories:\n")
+            .unwrap_or_else(|| panic!("{name} --help has no Categories section:\n{help}"));
+        let mut listed: Vec<String> = section
+            .lines()
+            .map(|l| {
+                assert!(l.starts_with("  "), "{name}: Categories line {l:?}");
+                l.split_whitespace().next().unwrap_or_default().to_owned()
+            })
+            .collect();
+        listed.sort();
+        assert_eq!(listed, expected, "{name}: one line per category, each once");
     }
 }
 

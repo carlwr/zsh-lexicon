@@ -14,6 +14,7 @@ pub mod docs;
 pub mod envelope;
 pub mod info;
 pub mod list;
+pub mod mentions;
 pub mod prose;
 pub mod schema;
 pub mod search;
@@ -33,6 +34,7 @@ pub enum ToolName {
     Docs,
     Search,
     List,
+    Mentions,
 }
 
 impl ToolName {
@@ -44,6 +46,7 @@ impl ToolName {
             Self::Docs => "docs",
             Self::Search => "search",
             Self::List => "list",
+            Self::Mentions => "mentions",
         }
     }
 
@@ -99,6 +102,12 @@ impl Field {
             required: false,
         }
     }
+
+    /// The optional `limit` field; `default` must match the tool's `Input`
+    /// serde default.
+    pub fn limit(default: u32) -> Self {
+        Self::optional("limit", prose::limit(default), Shape::Limit { default })
+    }
 }
 
 impl Tool {
@@ -145,6 +154,7 @@ impl ToolSet {
                 docs::tool(lexicon),
                 search::tool(lexicon),
                 list::tool(lexicon),
+                mentions::tool(lexicon),
             ],
         }
     }
@@ -209,7 +219,15 @@ mod tests {
     #[test]
     fn names_are_stable() {
         let names: Vec<ToolName> = TOOLS.tools.iter().map(|t| t.name).collect();
-        assert_eq!(names, [ToolName::Docs, ToolName::Search, ToolName::List]);
+        assert_eq!(
+            names,
+            [
+                ToolName::Docs,
+                ToolName::Search,
+                ToolName::List,
+                ToolName::Mentions
+            ]
+        );
         let shape = Regex::new(r"^zsh_[a-z][a-z0-9_]*$").unwrap();
         for name in names {
             let json = name.json();
@@ -292,6 +310,7 @@ mod tests {
         let required = [
             (ToolName::Docs, json!(["key"])),
             (ToolName::Search, json!(["query"])),
+            (ToolName::Mentions, json!(["text"])),
         ];
         for (sub, keys) in required {
             assert_eq!(TOOLS.get(sub).input_schema["required"], keys, "{sub}");
@@ -414,9 +433,9 @@ mod tests {
     /// A value both a field's schema and its decoder accept.
     fn sample(shape: Shape) -> Value {
         match shape {
-            Shape::Text => json!("echo"),
+            Shape::Text | Shape::Texts => json!("echo"),
             Shape::Category => json!(DOC_CATEGORIES[0]),
-            Shape::Limit => json!(1),
+            Shape::Limit { .. } => json!(1),
         }
     }
 
@@ -482,8 +501,16 @@ mod tests {
             for f in &tool.fields {
                 let by_shape = match f.shape {
                     Shape::Text => vec![json!(""), json!("echo")],
+                    Shape::Texts => vec![
+                        json!(""),
+                        json!("echo"),
+                        json!(["echo"]),
+                        json!(["echo", "-n"]),
+                        json!([1]),
+                        json!(["echo", null]),
+                    ],
                     Shape::Category => vec![json!(DOC_CATEGORIES[0]), json!("bogus")],
-                    Shape::Limit => vec![
+                    Shape::Limit { .. } => vec![
                         json!(0),
                         json!(1.0),
                         json!(1.5),

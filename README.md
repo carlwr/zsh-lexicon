@@ -17,7 +17,7 @@ Pick the package that matches your runtime; all wrap the same static zsh referen
 
 ## Architecture in one paragraph
 
-Two layers, two adapters. `zsh-lexicon` (the knowledge layer) releases the reference as JSON; the Rust crate bakes it in at build time and owns the tool set (`zsh_docs`, `zsh_search`, `zsh_list`: name, JSON-Schema input and output, brief + long description, pure `(lexicon, input) → output` implementation). Each adapter — CLI, MCP — is thin transport glue over those definitions. The VS Code extension and the web SPA consume `zsh-lexicon` directly — the extension for its editor features, the SPA at build time for its search index.
+Two layers, two adapters. `zsh-lexicon` (the knowledge layer) releases the reference as JSON; the Rust crate bakes it in at build time and owns the tool set (`zsh_docs`, `zsh_search`, `zsh_list`, `zsh_mentions`: name, JSON-Schema input and output, brief + long description, pure `(lexicon, input) → output` implementation). Each adapter — CLI, MCP — is thin transport glue over those definitions. The VS Code extension and the web SPA consume `zsh-lexicon` directly — the extension for its editor features, the SPA at build time for its search index.
 
 No shell execution, no subprocess, no network, no filesystem, no environment reads in the tool layer — structurally enforced by a scope-fence test. This is a product feature, not just policy.
 

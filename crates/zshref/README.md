@@ -20,7 +20,7 @@ What both share — and, for most users, the reason to pick either over `man zsh
 
 - **Structured, not textual.** Parsed from upstream Yodl source into typed per-category records, not regex-scraped from `man`. Every record carries its own shape; every category carries its own resolver.
 - **Non-trivial resolvers.** `NO_*` negation checked against the real option names (including the `NOTIFY` / `NO_NOTIFY` edge case), single-letter option flags (`-J` / `+J`), redirection decomposition into `groupOp` + tail, parameter-expansion sig matching. The real value-add.
-- **Token-efficient.** `search` and `list` return identity-only rows (no `mdBody`); only `docs` returns the rendered markdown body. The closed category enum surfaces as shell-completion values and clap `PossibleValues`, not prose — callers don't burn tokens recalling category names.
+- **Token-efficient.** `search` and `list` return identity-only rows (no `mdBody`), `mentions` adds short snippets; only `docs` returns the rendered markdown body. The closed category enum surfaces as shell-completion values and clap `PossibleValues`, not prose — callers don't burn tokens recalling category names.
 - **No trust surface.** No shell execution, no subprocess, no network, no filesystem writes, no logs, no caches, no config files, no telemetry, no environment-variable reads beyond terminal presentation — the CLI's `NO_COLOR` / `CLICOLOR_FORCE` color gates, and clap's color and help-width detection (`TERM`, `CLICOLOR`, `CI`, `COLUMNS`, `LINES`). Structurally enforced by a scope-fence test, not policy.
 
 Primary audience: agent pipelines (Claude Code, Codex CLI, Cursor, shell-wrapped LLM flows). Humans aren't locked out, but every design trade-off picks the agent-first answer.
@@ -118,6 +118,10 @@ zshref search --query echo --category builtin --limit 5
 
 # Enumerate records in a category — id-only, no `mdBody`.
 zshref list --category option --limit 200
+
+# Exact text across all records: where else a token is documented.
+# Repeated --text: a record must contain every one.
+zshref mentions --text '(#b)' --text '$match'
 
 # Emit version, reference + upstream metadata.
 zshref info

@@ -20,7 +20,8 @@ use std::collections::BTreeSet;
 pub const SCHEMA_VERSION: u32 = 1;
 
 /// `limit` when a `search` / `list` caller omits it: the schema's `default`
-/// and the `Input` structs' serde default, from one constant.
+/// and the `Input` structs' serde default, from one constant. `mentions`
+/// has its own, lower one: its matches carry snippets.
 pub const DEFAULT_LIMIT: u32 = 20;
 
 pub fn default_limit() -> u32 {
@@ -49,28 +50,68 @@ pub fn limit<'de, D: Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
     }
 }
 
+/// Serde side of `Shape::Texts`: a string, or a non-empty array of strings,
+/// as one `Vec`.
+pub fn texts<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    struct Texts;
+    impl<'de> serde::de::Visitor<'de> for Texts {
+        type Value = Vec<String>;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a string or a non-empty array of strings")
+        }
+        fn visit_str<E: Error>(self, s: &str) -> Result<Self::Value, E> {
+            Ok(vec![s.to_owned()])
+        }
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(
+            self,
+            mut seq: A,
+        ) -> Result<Self::Value, A::Error> {
+            let mut out = Vec::new();
+            while let Some(s) = seq.next_element::<String>()? {
+                out.push(s);
+            }
+            if out.is_empty() {
+                return Err(A::Error::invalid_length(0, &self));
+            }
+            Ok(out)
+        }
+    }
+    d.deserialize_any(Texts)
+}
+
 /// An input field's value shape: its JSON Schema, and what the CLI flag
 /// parses.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Shape {
     Text,
+    /// One or more strings: a string or a non-empty array; on the CLI, a
+    /// repeatable flag.
+    Texts,
     /// Closed enum over the lexicon's categories.
     Category,
-    /// Defaults to `DEFAULT_LIMIT`. `maximum` is the decoder's `u32` range,
-    /// not a cap: a `limit` above the lexicon size clamps silently.
-    Limit,
+    /// `maximum` is the decoder's `u32` range, not a cap: a `limit` above
+    /// the lexicon size clamps silently.
+    Limit {
+        default: u32,
+    },
 }
 
 impl Shape {
     pub fn schema(self) -> Value {
         match self {
             Self::Text => json!({ "type": "string" }),
+            Self::Texts => json!({
+                "anyOf": [
+                    { "type": "string" },
+                    { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                ],
+            }),
             Self::Category => json!({ "type": "string", "enum": *DOC_CATEGORIES }),
-            Self::Limit => json!({
+            Self::Limit { default } => json!({
                 "type": "integer",
                 "minimum": 0,
                 "maximum": u32::MAX,
-                "default": DEFAULT_LIMIT,
+                "default": default,
             }),
         }
     }
@@ -108,6 +149,8 @@ pub struct MatchShape {
     pub title: bool,
     pub md_body: bool,
     pub feedback: bool,
+    pub hits: bool,
+    pub snippets: bool,
 }
 
 /// Envelope schema; `matches.items` is the per-category `oneOf`.
@@ -166,6 +209,22 @@ fn match_schema(cat: DocCategory, sub_kind: bool, shape: &MatchShape) -> Value {
     }
     if shape.feedback {
         properties.insert("feedback".into(), json!({ "$ref": "#/$defs/Feedback" }));
+    }
+    if shape.hits {
+        properties.insert("hits".into(), json!({ "type": "integer", "minimum": 1 }));
+        required.push("hits");
+    }
+    if shape.snippets {
+        properties.insert(
+            "snippets".into(),
+            json!({
+                "type": "array",
+                "minItems": 1,
+                "maxItems": crate::tools::mentions::MAX_SNIPPETS,
+                "items": { "type": "string", "minLength": 1 },
+            }),
+        );
+        required.push("snippets");
     }
     json!({
         "type": "object",

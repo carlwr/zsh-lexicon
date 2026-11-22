@@ -26,7 +26,7 @@ Adapters walk the tool set (`src/tools.rs`) and dispatch through it; nothing els
 
 Structural lock on the tool layer (the spec for its own claim): **scope fence** — `tests/scope_fence.rs`.
 
-Tools are intent-split — lookup with markdown body, fuzzy discovery, enumeration — and stay separate: "search with no query" would be a silent footgun. A uniform output envelope keeps adapters simple. Per-tool surface: `src/tools/prose.rs`.
+Tools are intent-split — lookup with markdown body, fuzzy discovery, enumeration, literal-text mentions — and stay separate: "search with no query" would be a silent footgun. A uniform output envelope keeps adapters simple. Per-tool surface: `src/tools/prose.rs`.
 
 Rejected alternatives:
 
@@ -58,6 +58,20 @@ Why fuzzy at all:
 
 - Lexicon spelling of identities can drift benignly — fuzzy decouples agent intent from exact strings.
 - Option shapes vary (`no_errreturn` vs `NOERRRETURN`). Resolver handles the category-specific cases; fuzzy covers the rest.
+
+## `zsh_mentions`: literal text
+
+Where else a token is documented, beyond its own record. A complement to the structured tools, not a relevance engine; `zsh_docs` stays the entry point.
+
+- **Exact, case-sensitive substring** — every hit is explainable, nothing to tune; phrases rarely match, since markup sits between words.
+- **Repeated `text` means AND** — narrows, as `category` does; OR is separate calls.
+- **Option-name widening**, per term (`ksharrays` → `KSH_ARRAYS`):
+  - option name forms only, to the canonical display name only
+  - skipped when the text names a non-option record
+  - echoed in `alsoSearched`: the response shows what was searched
+- **`hits`, not a score** — a count is all literal matching can honestly claim.
+- **Snippets, not bodies** — at most two per record; the body is one `zsh_docs` call away.
+- **Default `limit` 10**, below the other tools' default — snippet rows cost more; a preliminary eval found the wanted record within ten in 94% of calls.
 
 ---
 

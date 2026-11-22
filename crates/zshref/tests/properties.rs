@@ -232,4 +232,29 @@ proptest! {
             prev = s;
         }
     }
+
+    /// mentions invariants, for text drawn from zsh-ish characters (so
+    /// matches are common): every snippet contains the text or a widened
+    /// name; `hits` ≥ snippet count (`hits` counts all, snippets are
+    /// capped).
+    #[test]
+    fn mentions_snippets_show_hits(text in r"[A-Za-z_$(#-]{1,4}", n in 1u32..=200) {
+        let n_s = n.to_string();
+        let v = run_json(&["mentions", "--text", &text, "--limit", &n_s]);
+        let (matches, _, _) = assert_envelope(&v);
+        let mut needles = vec![text.clone()];
+        needles.extend(
+            v.get("alsoSearched").and_then(Value::as_array).into_iter().flatten()
+                .filter_map(Value::as_str).map(str::to_owned),
+        );
+        for m in matches {
+            let snippets = m["snippets"].as_array().expect("snippets");
+            for s in snippets {
+                let s = s.as_str().expect("string");
+                prop_assert!(needles.iter().any(|n| s.contains(n.as_str())), "{text:?}: {s:?}");
+            }
+            let hits = m["hits"].as_u64().expect("hits");
+            prop_assert!(hits as usize >= snippets.len());
+        }
+    }
 }

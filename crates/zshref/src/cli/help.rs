@@ -32,9 +32,10 @@ pub const ROOT_ABOUT: &str = concat!(
 //                      v         v         v
 pub const ROOT_USAGE: &str = {
     "
-  zshref docs   --key=K   [--category=C]             [--pretty]
-  zshref search --query=W [--category=C] [--limit=L] [--pretty]
-  zshref list             [--category=C] [--limit=L] [--pretty]
+  zshref docs     --key=K     [--category=C]             [--pretty]
+  zshref search   --query=W   [--category=C] [--limit=L] [--pretty]
+  zshref list                 [--category=C] [--limit=L] [--pretty]
+  zshref mentions --text=T... [--category=C] [--limit=L] [--pretty]
 
   zshref batch
 
@@ -69,7 +70,8 @@ const ROOT_AFTER_HELP_HEAD: &str = indoc! {
       zshref docs --key NO_AUTO_CD
       zshref docs --key typeset
       zshref search --query printf --limit 5
-      zshref list --category job_spec --limit 10"
+      zshref list --category job_spec --limit 10
+      zshref mentions --text '(#b)' --text '$match'   # records containing both"
 };
 
 /// Below clap's `Commands:` / `Options:`: the static head, then a workflow
@@ -235,8 +237,15 @@ pub const MDBODY_ENCODED_MAX: usize =
 
 pub const MDBODY_ELIDE_PLACEHOLDER: &str = "<elided for this help display>";
 
+/// Widest JSON-encoded `snippets[]` item a help example shows whole: one
+/// indent level below the match fields, as a bare array item.
+const SNIPPET_ENCODED_MAX: usize =
+    HELP_COLUMNS - EXAMPLE_INDENT.len() - MATCH_FIELD_INDENT - 2 - ",".len();
+
 /// Replace every `mdBody` wider than `MDBODY_ENCODED_MAX` with the
-/// placeholder. Help-rendering path only; real CLI output is unaffected.
+/// placeholder; shorten every `snippets[]` item wider than
+/// `SNIPPET_ENCODED_MAX`. Help-rendering path only; real CLI output is
+/// unaffected.
 pub fn elide_for_help_example(value: &mut Value) {
     match value {
         Value::Object(map) => {
@@ -247,6 +256,14 @@ pub fn elide_for_help_example(value: &mut Value) {
                     if encoded > MDBODY_ENCODED_MAX {
                         *v = Value::String(MDBODY_ELIDE_PLACEHOLDER.to_string());
                     }
+                } else if k == "snippets"
+                    && let Value::Array(items) = v
+                {
+                    for item in items {
+                        if let Value::String(s) = item {
+                            *s = shorten_snippet(s);
+                        }
+                    }
                 } else {
                     elide_for_help_example(v);
                 }
@@ -255,6 +272,34 @@ pub fn elide_for_help_example(value: &mut Value) {
         Value::Array(arr) => arr.iter_mut().for_each(elide_for_help_example),
         _ => {}
     }
+}
+
+/// `s` cut at its last fitting word boundary, `…` marking the cut (at a
+/// character when no word fits). A snippet's hit sits near its start, so
+/// the cut usually keeps it.
+fn shorten_snippet(s: &str) -> String {
+    let fits =
+        |t: &str| serde_json::to_string(t).is_ok_and(|e| e.chars().count() <= SNIPPET_ENCODED_MAX);
+    if fits(s) {
+        return s.to_owned();
+    }
+    let mut kept = String::new();
+    for (i, _) in s.match_indices(' ') {
+        if !fits(&format!("{}…", &s[..i])) {
+            break;
+        }
+        kept = s[..i].to_owned();
+    }
+    if kept.is_empty() {
+        for c in s.chars() {
+            kept.push(c);
+            if !fits(&format!("{kept}…")) {
+                kept.pop();
+                break;
+            }
+        }
+    }
+    format!("{kept}…")
 }
 
 /// Render an `Example:` / `Examples:` block.
@@ -364,6 +409,38 @@ mod tests {
                 prop_assert_eq!(shown, md_body.as_str());
             } else {
                 prop_assert_eq!(shown, MDBODY_ELIDE_PLACEHOLDER);
+            }
+        }
+
+        // `mentions` snippets: shortened ones keep a prefix and mark the cut.
+        #[test]
+        fn shortened_snippets_fit_and_short_ones_show_verbatim(
+            snippets in proptest::collection::vec(
+                prop_oneof![r"[\P{C}]{1,160}", r"[a-z ]{1,160}", r#"[\x20-\x7e"\\]{1,160}"#],
+                1..=2,
+            ),
+        ) {
+            let mut v = json!({
+                "matches": [{
+                    "category": "option", "id": "x", "display": "X", "hits": 2,
+                    "snippets": snippets,
+                }],
+                "matchesReturned": 1,
+                "matchesTotal": 1,
+            });
+            elide_for_help_example(&mut v);
+            let block = indent_block(&output::render(&v, true));
+            for line in block.lines() {
+                prop_assert!(line.chars().count() <= HELP_COLUMNS, "{line:?}");
+            }
+            for (orig, shown) in snippets.iter().zip(v["matches"][0]["snippets"].as_array().expect("array")) {
+                let shown = shown.as_str().expect("string");
+                if encoded_width(orig) <= SNIPPET_ENCODED_MAX {
+                    prop_assert_eq!(shown, orig.as_str());
+                } else {
+                    let kept = shown.strip_suffix('…').expect("cut marked");
+                    prop_assert!(orig.starts_with(kept), "{shown:?}");
+                }
             }
         }
     }

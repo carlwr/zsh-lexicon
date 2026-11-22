@@ -36,9 +36,10 @@ fn with_noop_pretty(cmd: Command, mode: BuildMode) -> Command {
 
 pub fn build_cli(tool_set: &ToolSet, lexicon: &Lexicon, mode: BuildMode) -> Command {
     let root_after_help = format!(
-        "\n{}\n\n{}",
+        "\n{}\n\n{}\n{}",
         tools::prose::preamble(Target::Terminal),
         help::root_after_help_tail(tool_set, lexicon),
+        tools::prose::categories_section(lexicon.index),
     );
 
     let mut root = Command::new(help::BIN)
@@ -156,11 +157,14 @@ fn build_subcommand(tool: &Tool, lexicon: &Lexicon) -> Command {
     cmd
 }
 
+/// Every tool takes `category`; its terminal help points at the trailing
+/// `Categories:` section.
 fn tool_after_help(tool: &Tool, lexicon: &Lexicon) -> String {
     format!(
-        "{}\n\n{}",
+        "{}\n\n{}\n\n{}",
         tool.prose.long.terminal,
-        tool_cli_example(tool, lexicon)
+        tool_cli_example(tool, lexicon),
+        tools::prose::categories_section(lexicon.index),
     )
 }
 
@@ -186,6 +190,10 @@ fn tool_cli_example(tool: &Tool, lexicon: &Lexicon) -> String {
         ToolName::List => vec![(
             "zshref list --category=option --limit=1 --pretty",
             json!({ "category": "option", "limit": 1 }),
+        )],
+        ToolName::Mentions => vec![(
+            "zshref mentions --text=ksharrays --text='$match' --pretty",
+            json!({ "text": ["ksharrays", "$match"] }),
         )],
     };
     let outputs: Vec<String> = pairs
@@ -249,13 +257,14 @@ fn build_arg(field: &Field) -> Arg {
         .allow_hyphen_values(true);
     match field.shape {
         Shape::Text => arg,
+        Shape::Texts => arg.action(ArgAction::Append),
         Shape::Category => arg
             .value_parser(clap::builder::PossibleValuesParser::new(
                 DOC_CATEGORIES.iter().map(|c| c.as_str()),
             ))
             // The long help lists the values; clap's inline block wraps badly.
             .hide_possible_values(true),
-        Shape::Limit => arg.value_parser(clap::value_parser!(u32)),
+        Shape::Limit { .. } => arg.value_parser(clap::value_parser!(u32)),
     }
 }
 
@@ -408,7 +417,16 @@ fn matches_to_input_value(tool: &Tool, matches: &ArgMatches) -> Value {
             Shape::Text | Shape::Category => matches
                 .get_one::<String>(key)
                 .map(|v| Value::String(v.clone())),
-            Shape::Limit => matches
+            // A single occurrence stays a plain string.
+            Shape::Texts => matches.get_many::<String>(key).map(|vs| {
+                let mut vs: Vec<Value> = vs.cloned().map(Value::String).collect();
+                if vs.len() == 1 {
+                    vs.remove(0)
+                } else {
+                    Value::Array(vs)
+                }
+            }),
+            Shape::Limit { .. } => matches
                 .get_one::<u32>(key)
                 .map(|v| Value::Number((*v).into())),
         };

@@ -7,7 +7,9 @@
 use crate::lexicon::{CLASSIFY_ORDER, DocCategory, Lexicon};
 use crate::resolver::resolve_in;
 use crate::tools::envelope::{Entry, Envelope, entries};
-use crate::tools::schema::{MatchShape, Shape, default_limit, limit, non_null, output_schema};
+use crate::tools::schema::{
+    DEFAULT_LIMIT, MatchShape, Shape, default_limit, limit, non_null, output_schema,
+};
 use crate::tools::{Field, Tool, ToolName, prose};
 use anyhow::Result;
 use serde::Deserialize;
@@ -25,7 +27,7 @@ pub fn tool(lexicon: &Lexicon) -> Tool {
                 prose::filter_category(lexicon.index),
                 Shape::Category,
             ),
-            Field::optional("limit", prose::limit(), Shape::Limit),
+            Field::limit(DEFAULT_LIMIT),
         ],
         output_schema(
             &MatchShape {

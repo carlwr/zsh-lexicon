@@ -262,17 +262,41 @@ fn search_and_list_return_identity_only_rows() {
 }
 
 #[test]
+fn mentions_widens_option_names_and_ands_an_array() {
+    let mut session = Session::start();
+    let one = parsed(&session.call("zsh_mentions", json!({ "text": "ksharrays" })));
+    assert_eq!(one["alsoSearched"], json!(["KSH_ARRAYS"]));
+    assert!(one["matchesTotal"].as_u64() > Some(1));
+
+    // Each term alone matches several records; together, exactly one.
+    let both = parsed(&session.call("zsh_mentions", json!({ "text": ["ksharrays", "$match"] })));
+    assert_eq!(both["matchesTotal"], 1, "{both}");
+    let m = &both["matches"][0];
+    assert_eq!(
+        (&m["category"], &m["id"]),
+        (&json!("glob_flag"), &json!("b"))
+    );
+    assert_eq!(m["snippets"].as_array().map(Vec::len), Some(2), "{m}");
+    assert!(m.get("mdBody").is_none(), "{m}");
+    session.finish();
+}
+
+#[test]
 fn omitted_limit_takes_the_schema_default() {
     let mut session = Session::start();
-    let default =
-        common::tool_set().get(ToolName::Search).input_schema["properties"]["limit"]["default"]
-            .clone();
-    let out = parsed(&session.call("zsh_search", json!({ "query": "e" })));
-    assert!(
-        out["matchesTotal"].as_u64() > default.as_u64(),
-        "query must overflow the default"
-    );
-    assert_eq!(out["matchesReturned"], default);
+    for (tool, args) in [
+        (ToolName::Search, json!({ "query": "e" })),
+        (ToolName::Mentions, json!({ "text": "e" })),
+    ] {
+        let default =
+            common::tool_set().get(tool).input_schema["properties"]["limit"]["default"].clone();
+        let out = parsed(&session.call(&tool.json(), args));
+        assert!(
+            out["matchesTotal"].as_u64() > default.as_u64(),
+            "{tool}: input must overflow the default"
+        );
+        assert_eq!(out["matchesReturned"], default, "{tool}");
+    }
     session.finish();
 }
 
@@ -287,6 +311,7 @@ fn invalid_input_is_a_tool_error() {
         ),
         ("zsh_docs", json!({}), "missing field `key`"),
         ("zsh_list", json!({ "bogus": 1 }), "unknown field `bogus`"),
+        ("zsh_mentions", json!({ "text": [] }), "invalid length 0"),
     ];
     for (tool, args, fragment) in cases {
         let result = session.call(tool, args);

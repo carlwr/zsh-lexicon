@@ -68,4 +68,4 @@ claude mcp add zshref -- npx -y @carlwr/zshref-mcp
 
 ## Tools
 
-The CLI's tool subcommands, as MCP tools: `zsh_docs` (lookup, with the markdown body), `zsh_search` (fuzzy discovery by name), `zsh_list` (enumeration). Descriptions and schemas come with the tools, for the agent to read.
+The CLI's tool subcommands, as MCP tools: `zsh_docs` (lookup, with the markdown body), `zsh_search` (fuzzy discovery by name), `zsh_list` (enumeration), `zsh_mentions` (exact-text search, with short snippets). Descriptions and schemas come with the tools, for the agent to read.

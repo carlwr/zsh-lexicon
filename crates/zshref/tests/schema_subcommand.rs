@@ -41,7 +41,7 @@ fn schema_subcommand_emits_expected_bundle_shape() {
         .get("tools")
         .and_then(Value::as_array)
         .expect("tools array");
-    assert_eq!(tools.len(), 3, "expected 3 tools, got {}", tools.len());
+    assert_eq!(tools.len(), 4, "expected 4 tools, got {}", tools.len());
 
     for entry in tools {
         let entry = entry.as_object().expect("tool entry must be an object");

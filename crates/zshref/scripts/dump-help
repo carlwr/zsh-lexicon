@@ -60,7 +60,7 @@ emit() {
 
  # --- constants ---
 
-readonly tool_subcmds=(docs search list)
+readonly tool_subcmds=(docs search list mentions)
 readonly subcmds=($tool_subcmds batch info schema completions help ILLEGAL_SUBCMD)
 
 
