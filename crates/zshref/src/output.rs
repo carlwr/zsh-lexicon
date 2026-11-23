@@ -73,7 +73,7 @@ pub fn handle_clap_error(err: clap::Error) -> i32 {
                 let _ = writeln!(stderr);
                 let _ = writeln!(
                     stderr,
-                    "hint: to look up a zsh token, use: zshref docs --key <TOKEN>"
+                    "hint: to look up a zsh token, use: zshref docs --key <KEY>"
                 );
                 let _ = writeln!(
                     stderr,

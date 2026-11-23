@@ -33,7 +33,7 @@ pub const ROOT_ABOUT: &str = concat!(
 pub const ROOT_USAGE: &str = {
     "
   zshref docs     --key=K     [--category=C]             [--pretty]
-  zshref search   --query=W   [--category=C] [--limit=L] [--pretty]
+  zshref search   --query=Q   [--category=C] [--limit=L] [--pretty]
   zshref list                 [--category=C] [--limit=L] [--pretty]
   zshref mentions --text=T... [--category=C] [--limit=L] [--pretty]
 
