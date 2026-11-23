@@ -88,6 +88,13 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "(e:string:)",
     "Z",
     "(Z)",
+    "(s.:.)",
+    "(n:2:)",
+    "n:2:",
+    "(b[3])",
+    "I:2:",
+    "n[2]",
+    "s/a/",
   ],
   param_expn_flag: [
     "@",
@@ -98,6 +105,36 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "(j:string:)",
     "Y",
     "(Y)",
+    // delimited arguments
+    "(s.:.)",
+    "(j(,))",
+    "(j[,])",
+    "(j<,>)",
+    "(j{,})",
+    "(Z+C+)",
+    "(l.7..0..+.)",
+    "(s::)",
+    "I:2:",
+    "g:opts:",
+    "(_:flags:)",
+    "(Z::)",
+    "e:string:",
+    "(e:string:)",
+    "(n:2:)",
+    "a:h",
+    "j:,",
+    "(l.7.:0:)",
+    "(j:a::b:)",
+    "(j:,:x)",
+    "(ps:\\n:)",
+    "(jx,x)",
+    "(j ,)",
+    "(j},})",
+    "s/a/",
+    "lala",
+    "(g:wheel:)",
+    "(Z+x+)",
+    "(_:x:)",
   ],
   history_expn: [
     "!42",
@@ -301,9 +338,24 @@ const redirInputs: ExtraInputs<"redirection"> = ({ sig, groupOp }) => {
   return ops.flatMap(op => [op, `${op}${ex}`, `${op} ${ex}`, `2${op}${ex}`])
 }
 
-const colonFlagInputs: ExtraInputs<
+// Arguments delimited bare and in parens, empty and not, one group too many,
+// and unclosed — for every flag, so argument-less ones pin their misses.
+const delimArgFlagInputs: ExtraInputs<
   "subscript_flag" | "param_expn_flag"
-> = d => [`(${d.id})`, `(${d.sig})`]
+> = d => {
+  const args = (open: string, close: string, arg: string) =>
+    `${open}${arg}${close}`.repeat(Math.max(d.args.length, 1))
+  return [
+    `(${d.id})`,
+    `(${d.sig})`,
+    `${d.id}${args(":", ":", "x")}`,
+    `(${d.id}${args(".", ".", "")})`,
+    `(${d.id}${args("[", "]", "x")})`,
+    `(${d.id}${args("<", ">", "")})`,
+    `(${d.id}${args(":", ":", "")}::)`,
+    `${d.id}:x`,
+  ]
+}
 
 const globInputs =
   (marker: string): ExtraInputs<"glob_flag" | "glob_qualifier"> =>
@@ -328,8 +380,8 @@ const extraInputs: { readonly [K in DocCategory]?: ExtraInputs<K> } = {
   option: optionInputs,
   special_param: d => [`$${d.id}`, `\${${d.id}}`, `${d.id}[1]`, `$${d.id}[1]`],
   redirection: redirInputs,
-  subscript_flag: colonFlagInputs,
-  param_expn_flag: colonFlagInputs,
+  subscript_flag: delimArgFlagInputs,
+  param_expn_flag: delimArgFlagInputs,
   glob_flag: globInputs("#"),
   glob_qualifier: globInputs("#q"),
   special_function: d => [`${d.id}_functions`],

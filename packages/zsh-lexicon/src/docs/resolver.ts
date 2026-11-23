@@ -271,8 +271,8 @@ type FlagCategory =
   | "glob_flag"
   | "glob_qualifier"
 
-// Subset whose sigs carry colon-delimited operand markers.
-const COLON_ARG_FLAG_CATS: ReadonlySet<FlagCategory> = new Set([
+// Subset whose flags take delimited arguments (`j:string:`).
+const DELIM_ARG_FLAG_CATS: ReadonlySet<FlagCategory> = new Set([
   "param_expn_flag",
   "subscript_flag",
 ])
@@ -291,28 +291,82 @@ function parensAgnosticFlagResolver<K extends FlagCategory>(
 ): Resolver<K> {
   return (lexicon, raw) => {
     const t = raw.trim()
-    const direct = tryFlagKey(lexicon, cat, t)
+    const direct = tryFlagKey(lexicon, cat, t, false)
     if (direct) return direct
     const inner = flagInnerKey(cat, t)
-    return inner ? tryFlagKey(lexicon, cat, inner) : undefined
+    return inner ? tryFlagKey(lexicon, cat, inner, true) : undefined
   }
 }
 
 /**
- * Try a key against the flag map. For `COLON_ARG_FLAG_CATS`, also accepts
- * the full sig form (`j:string:`) by stripping to the bare letter (`j`).
+ * Try a key against the flag map. For `DELIM_ARG_FLAG_CATS`, also accepts
+ * an argument-taking flag in its documented form (`g:opts:`) or with
+ * arguments as zsh delimits them (`flagArgs`): `j:,:`, and inside parens
+ * `(s.:.)`, `(j[,])`. An argument zsh rejects misses (`(g:x:)`).
  */
 function tryFlagKey<K extends FlagCategory>(
   lexicon: Lexicon,
   cat: K,
   key: string,
+  inParens: boolean,
 ): ResolvedHit<K> | undefined {
   const direct = hitAt(lexicon, cat, mkDocumented(cat, key))
-  if (direct) return direct
-  if (!COLON_ARG_FLAG_CATS.has(cat) || !key.includes(":")) return undefined
-  const bare = key.split(":")[0]
-  if (!bare) return undefined
-  return hitAt(lexicon, cat, mkDocumented(cat, bare))
+  if (direct || !DELIM_ARG_FLAG_CATS.has(cat)) return direct
+  const hit = hitAt(lexicon, cat, mkDocumented(cat, key.slice(0, 1)))
+  const arity = hit?.record.args.length ?? 0
+  if (!hit || arity === 0) return undefined
+  if (key === hit.record.sig) return hit
+  const args = flagArgs(key.slice(1), inParens)
+  const check = FLAG_ARG_CHECK[cat]?.[hit.record.id]
+  const ok =
+    args !== undefined &&
+    args.length <= arity &&
+    (check === undefined || args.every(a => check.test(a)))
+  return ok ? hit : undefined
+}
+
+// Arguments zsh checks (`subst.c`): the letters `g` and `Z` take; `_` takes
+// none yet.
+const FLAG_ARG_CHECK: {
+  readonly [K in FlagCategory]?: Readonly<Record<string, RegExp>>
+} = {
+  param_expn_flag: { g: /^[eoc]*$/, Z: /^[cCn]*$/, _: /^$/ },
+}
+
+// `get_strarg` (zsh `subst.c`): an opening bracket closes with its partner,
+// any other delimiter with itself; no nesting, no escapes.
+const CLOSING: Readonly<Record<string, string>> = {
+  "(": ")",
+  "[": "]",
+  "{": "}",
+  "<": ">",
+}
+
+// ASCII punctuation, but `}`: it would close the `${…}`.
+const PAREN_ARG_DELIM_RE = /^[\x21-\x2f\x3a-\x40\x5b-\x60{|~]$/
+
+/**
+ * A flag's arguments, each delimited as `get_strarg` reads one, all opened
+ * by the first one's delimiter: `:` bare, any `PAREN_ARG_DELIM_RE` char
+ * inside parens. `undefined` unless they span `rest` exactly.
+ */
+function flagArgs(
+  rest: string,
+  inParens: boolean,
+): readonly string[] | undefined {
+  const open = rest[0]
+  if (open === undefined) return undefined
+  if (inParens ? !PAREN_ARG_DELIM_RE.test(open) : open !== ":") return undefined
+  const close = CLOSING[open] ?? open
+  const args: string[] = []
+  for (let i = 0; i < rest.length; ) {
+    if (rest[i] !== open) return undefined
+    const end = rest.indexOf(close, i + 1)
+    if (end < 0) return undefined
+    args.push(rest.slice(i + 1, end))
+    i = end + 1
+  }
+  return args
 }
 
 function flagInnerKey(cat: FlagCategory, t: string): string | undefined {

@@ -203,8 +203,8 @@ pub struct Record {
 
 // MIRROR-OF: packages/zsh-lexicon/src/docs/types.ts (`DocRecordBase`: every
 // record's `category` / `id` / `display`; `subKind` on the categories that
-// declare one). The crate tags records by file and reads `category` only to
-// check the two agree.
+// declare one; flag records' `args`). The crate tags records by file and
+// reads `category` only to check the two agree.
 // MIRROR-OF: packages/zsh-lexicon/src/docs/json-projection.ts (`_title` /
 // `_mdBody`: the projection's generated fields, `_`-prefixed)
 impl Record {
@@ -233,6 +233,16 @@ impl Record {
     /// `None` for categories whose records carry no `subKind`.
     pub fn sub_kind(&self) -> Option<&str> {
         (!self.sub_kind.is_empty()).then_some(&self.sub_kind)
+    }
+
+    /// A flag record's argument placeholders (`args[]`); empty elsewhere.
+    pub fn args(&self) -> impl Iterator<Item = &str> {
+        self.fields
+            .get("args")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
     }
 
     /// An option record's short-flag aliases (`flags[]`); empty elsewhere.

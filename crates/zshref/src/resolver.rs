@@ -471,7 +471,7 @@ fn resolve_parens_agnostic_flag<'lex>(
     raw: &str,
 ) -> Option<ResolvedHit<'lex>> {
     let t = raw.trim();
-    if let Some(h) = try_flag_key(lexicon, cat, t) {
+    if let Some(h) = try_flag_key(lexicon, cat, t, false) {
         return Some(h);
     }
     if !(t.starts_with('(') && t.ends_with(')') && t.len() >= 2) {
@@ -487,27 +487,84 @@ fn resolve_parens_agnostic_flag<'lex>(
     if stripped.is_empty() {
         return None;
     }
-    try_flag_key(lexicon, cat, stripped)
+    try_flag_key(lexicon, cat, stripped, true)
 }
 
-/// Try a key against the flag map. For categories whose sigs carry argument
-/// placeholders (`param_expn_flag`, `subscript_flag`), accepts the full sig
-/// form (`j:string:`) by stripping args down to the bare flag letter (`j`).
+/// Try a key against the flag map. For categories whose flags take
+/// delimited arguments (`param_expn_flag`, `subscript_flag`), also accepts
+/// an argument-taking flag in its documented form (`g:opts:`) or with
+/// arguments as zsh delimits them (`flag_args`); an argument zsh rejects
+/// misses. Mirrors `tryFlagKey`.
 fn try_flag_key<'lex>(
     lexicon: &'lex Lexicon,
     cat: DocCategory,
     key: &str,
+    in_parens: bool,
 ) -> Option<ResolvedHit<'lex>> {
     if let Some(h) = find_by_id(lexicon, cat, key, None) {
         return Some(h);
     }
-    if matches!(cat.as_str(), "param_expn_flag" | "subscript_flag") && key.contains(':') {
-        let bare = key.split(':').next().unwrap_or("");
-        if !bare.is_empty() {
-            return find_by_id(lexicon, cat, bare, None);
-        }
+    if !matches!(cat.as_str(), "param_expn_flag" | "subscript_flag") {
+        return None;
     }
-    None
+    let letter = key.chars().next()?.len_utf8();
+    let h = find_by_id(lexicon, cat, &key[..letter], None)?;
+    let arity = h.rec.args().count();
+    if arity == 0 {
+        return None;
+    }
+    if key == h.rec.str("sig") {
+        return Some(h);
+    }
+    let args = flag_args(&key[letter..], in_parens)?;
+    let ok = args.len() <= arity && args.iter().all(|a| flag_arg_ok(cat, h.id, a));
+    ok.then_some(h)
+}
+
+/// Arguments zsh checks (`subst.c`): the letters `g` and `Z` take; `_`
+/// takes none yet. Mirrors `FLAG_ARG_CHECK`.
+fn flag_arg_ok(cat: DocCategory, id: &str, arg: &str) -> bool {
+    let allowed = match (cat.as_str(), id) {
+        ("param_expn_flag", "g") => "eoc",
+        ("param_expn_flag", "Z") => "cCn",
+        ("param_expn_flag", "_") => "",
+        _ => return true,
+    };
+    arg.chars().all(|c| allowed.contains(c))
+}
+
+/// A flag's arguments, each delimited as zsh's `get_strarg` reads one (an
+/// opening bracket closes with its partner, any other delimiter with
+/// itself; no nesting, no escapes), all opened by the first one's
+/// delimiter: `:` bare; inside parens, ASCII punctuation but `}`, which
+/// would close the `${…}`. `None` unless they span `rest` exactly. Mirrors
+/// `flagArgs`.
+fn flag_args(rest: &str, in_parens: bool) -> Option<Vec<&str>> {
+    let open = rest.chars().next()?;
+    let delim_ok = if in_parens {
+        open.is_ascii_punctuation() && open != '}'
+    } else {
+        open == ':'
+    };
+    if !delim_ok {
+        return None;
+    }
+    let close = match open {
+        '(' => ')',
+        '[' => ']',
+        '{' => '}',
+        '<' => '>',
+        c => c,
+    };
+    let mut args = Vec::new();
+    let mut tail = rest;
+    while !tail.is_empty() {
+        let body = tail.strip_prefix(open)?;
+        let end = body.find(close)?;
+        args.push(&body[..end]);
+        tail = &body[end + close.len_utf8()..];
+    }
+    Some(args)
 }
 
 fn resolve_redir<'lex>(

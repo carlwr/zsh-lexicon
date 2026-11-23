@@ -266,14 +266,25 @@ describe("parens-agnostic flag resolvers", () => {
         )
   })
 
+  // Arguments as zsh delimits them: `:` bare; inside parens any ASCII
+  // punctuation, a bracket closing with its partner; one group per argument
+  // at most.
   describe("subscript_flag", () => {
     const sub = cases("subscript_flag")
-    // full-sig close-variant: strip args down to the bare flag letter
     test.each([
-      ["e:string:", "e"],
-      ["(e:string:)", "e"],
+      ["s:string:", "s"],
+      ["(s.:.)", "s"],
+      ["(n:2:)", "n"],
+      ["n:2:", "n"],
+      ["(b[3])", "b"],
     ])("%s -> %s", sub.hit)
-    test.each(["Z", "(Z)", "()", "(", ")", ""])("%s -> undefined", sub.miss)
+    test.each([
+      ...["Z", "(Z)", "()", "(", ")", ""],
+      // no argument to take
+      ...["e:string:", "(e:string:)", "I:2:"],
+      // bare: `:` only
+      ...["n[2]", "s/a/"],
+    ])("%s -> undefined", sub.miss)
   })
 
   describe("param_expn_flag", () => {
@@ -281,8 +292,32 @@ describe("parens-agnostic flag resolvers", () => {
     test.each([
       ["j:string:", "j"],
       ["(j:string:)", "j"],
+      ["(s.:.)", "s"],
+      ["(j(,))", "j"],
+      ["(j[,])", "j"],
+      ["(j<,>)", "j"],
+      ["(Z+C+)", "Z"],
+      ["(l.7..0..+.)", "l"],
+      ["(s::)", "s"],
+      ["I:2:", "I"],
+      // documented forms of checked arguments
+      ["g:opts:", "g"],
+      ["(_:flags:)", "_"],
+      ["(Z::)", "Z"],
     ])("%s -> %s", par.hit)
-    test.each(["Y", "(Y)", ""])("%s -> undefined", par.miss)
+    test.each([
+      ...["Y", "(Y)", ""],
+      // no argument to take
+      ...["e:string:", "(e:string:)", "(n:2:)", "a:h"],
+      // unclosed, mixed delimiters, too many arguments, trailing text
+      ...["j:,", "(l.7.:0:)", "(j:a::b:)", "(j:,:x)"],
+      // combined flags
+      "(ps:\\n:)",
+      // not punctuation, `}`, bare non-`:`
+      ...["(jx,x)", "(j ,)", "(j},})", "s/a/", "lala"],
+      // arguments zsh rejects
+      ...["(g:wheel:)", "(Z+x+)", "(_:x:)"],
+    ])("%s -> undefined", par.miss)
   })
 
   test.each(["Z", "(Z)", "(#Z)", "(#)", ""])(
