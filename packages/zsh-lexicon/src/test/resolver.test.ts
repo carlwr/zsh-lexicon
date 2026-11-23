@@ -8,6 +8,7 @@ import { loadLexicon } from "../docs/lexicon"
 import { flipOptFlagSign } from "../docs/normalize-option"
 import { type ResolverFeedback, resolve, resolveAll } from "../docs/resolver"
 import { type DocCategory, docCategories } from "../docs/taxonomy"
+import { readVendoredYo } from "./yodl/test-util"
 
 const lexicon = loadLexicon()
 
@@ -308,6 +309,7 @@ describe("parens-agnostic flag resolvers", () => {
       ["(j(,))", "j"],
       ["(j[,])", "j"],
       ["(j<,>)", "j"],
+      ["(j{,})", "j"],
       ["(jx,x)", "j"],
       ["(j1,1)", "j"],
       ["(jj,j)", "j"],
@@ -358,6 +360,8 @@ describe("parens-agnostic flag resolvers", () => {
     test.each([
       ["(#a0)", "a"],
       ["(#a254)", "a"],
+      ["(#a007)", "a"],
+      ["(#c)", "c"],
       ["(#c2)", "c"],
       ["(#c1,3)", "c"],
       ["(#c,3)", "c"],
@@ -368,7 +372,7 @@ describe("parens-agnostic flag resolvers", () => {
       ...["Z", "(Z)", "(#Z)", "(#)", ""],
       // out of range, combined flags, too many bounds, a sign
       ...["(#a255)", "(#a99999999999999999999)", "(#a1i)", "(#c1,3,4)"],
-      "(#c-1)",
+      ...["(#a-1)", "(#c-1)", "(#c 1)"],
       // not the `(#…)` form
       ...["(a1)", "#a1", "a1"],
       // whitespace inside the parens
@@ -426,6 +430,9 @@ describe("resolvePromptEscape", () => {
     ["%-1(l.a.b)", COND],
     ["%(?.a.b%))", COND],
     ["%(?.%F{red}x%f.%(1j.j.n))", COND],
+    // `)` as the separator; `\` escapes nothing
+    ["%(?)a)b)", COND],
+    ["%(?.a\\.b.c)", COND],
     // truncation
     ["%<<", "%<string<"],
     ["%-0<<", "%<string<"],
@@ -444,7 +451,27 @@ describe("resolvePromptEscape", () => {
     "%10<...<%~%<<",
     // a sign after `(`, an undocumented test, side
     ...["%(-1V.y.n)", "%(sleep 10)", "%[5x..]"],
+    // a stray close, an argument `%f` does not take
+    ...["%{%}%}", "%f{x}"],
   ])("%s -> undefined", pe.miss)
+
+  // A docs bump adding a test fails here.
+  test("%(x.a.b) resolves for exactly the documented tests x", () => {
+    const yo = readVendoredYo("prompt.yo")
+    const item = yo.slice(yo.indexOf("item(tt(%LPAR())var(x)"))
+    const tests = item.slice(0, item.indexOf("endsitem()"))
+    const documented = [...tests.matchAll(/^sx?item\(tt\((.)\)\)/gm)]
+      .flatMap(m => m[1] ?? [])
+      .sort()
+    expect(documented.length).toBeGreaterThan(0)
+    const visible = Array.from({ length: 0x7e - 0x20 }, (_, i) =>
+      String.fromCharCode(0x21 + i),
+    )
+    const resolving = visible.filter(
+      x => resolve(lexicon, "prompt_escape", `%(${x}.a.b)`)?.record.id === COND,
+    )
+    expect(resolving.sort()).toEqual(documented)
+  })
 })
 
 describe("resolveSpecialFunction", () => {

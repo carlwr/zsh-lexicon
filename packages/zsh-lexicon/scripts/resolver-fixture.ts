@@ -341,6 +341,7 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "%(?.a\\.b.c)",
     "%(?)a)b)",
     "%{%}%}",
+    "%f{x}",
   ],
   job_spec: [
     "%%",
@@ -438,6 +439,19 @@ const crossCategoryInputs: Inputs = [
   "!$",
   "&",
 ]
+
+const VISIBLE_ASCII: Inputs = Array.from({ length: 0x7e - 0x20 }, (_, i) =>
+  String.fromCharCode(0x21 + i),
+)
+
+/** Every visible ASCII char in a one-char slot of a category's syntax. */
+const sweepInputs: { readonly [K in DocCategory]?: Inputs } = {
+  // the conditional's test
+  prompt_escape: VISIBLE_ASCII.map(c => `%(${c}.a.b)`),
+  // an argument delimiter
+  param_expn_flag: VISIBLE_ASCII.map(c => `(j${c}x${c})`),
+  subscript_flag: VISIBLE_ASCII.map(c => `(s${c}x${c})`),
+}
 
 type ExtraInputs<K extends DocCategory> = (doc: DocRecordMap[K]) => Inputs
 
@@ -563,6 +577,7 @@ function caseFor(
 function casesFor(lexicon: Lexicon, cat: DocCategory): ResolverFixtureCases {
   const inputs = new Set([
     ...(pinnedInputs[cat] ?? []),
+    ...(sweepInputs[cat] ?? []),
     ...crossCategoryInputs,
     ...recordInputs(lexicon, cat),
   ])
