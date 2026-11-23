@@ -476,6 +476,7 @@ fn resolve_parens_agnostic_flag<'lex>(
         .or_else(|| {
             let key = match cat.as_str() {
                 "glob_flag" => glob_flag_arg_key(t)?,
+                "param_expn_flag" => repeated_param_flag_key(t)?,
                 _ => return None,
             };
             find_by_id(lexicon, cat, key, None)
@@ -492,6 +493,21 @@ fn flag_inner_key(cat: DocCategory, t: &str) -> Option<&str> {
         _ => inner,
     };
     (!stripped.is_empty()).then_some(stripped)
+}
+
+/// `param_expn_flag` letters repeated as the manual documents, inside
+/// parens: `q` two to four times or once with `-` / `+`; `%`, `A`, `m`
+/// twice; `~` toggling, any number of times. Mirrors `repeatedParamFlagKey`.
+fn repeated_param_flag_key(t: &str) -> Option<&'static str> {
+    let inner = t.strip_prefix('(')?.strip_suffix(')')?;
+    match inner {
+        "qq" | "qqq" | "qqqq" | "q-" | "q+" => Some("q"),
+        "%%" => Some("%"),
+        "AA" => Some("A"),
+        "mm" => Some("m"),
+        _ if inner.len() >= 2 && inner.bytes().all(|b| b == b'~') => Some("~"),
+        _ => None,
+    }
 }
 
 /// `glob_flag` arguments, in the `(#…)` form zsh writes (`pattern.c`): `a`

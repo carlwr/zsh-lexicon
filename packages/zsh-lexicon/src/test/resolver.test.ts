@@ -304,6 +304,16 @@ describe("parens-agnostic flag resolvers", () => {
       ["g:opts:", "g"],
       ["(_:flags:)", "_"],
       ["(Z::)", "Z"],
+      // repeated as documented
+      ["(qq)", "q"],
+      ["(qqqq)", "q"],
+      ["(q-)", "q"],
+      ["(q+)", "q"],
+      ["(%%)", "%"],
+      ["(AA)", "A"],
+      ["(mm)", "m"],
+      ["(~~)", "~"],
+      ["(~~~)", "~"],
     ])("%s -> %s", par.hit)
     test.each([
       ...["Y", "(Y)", ""],
@@ -317,6 +327,8 @@ describe("parens-agnostic flag resolvers", () => {
       ...["(jx,x)", "(j ,)", "(j},})", "s/a/", "lala"],
       // arguments zsh rejects
       ...["(g:wheel:)", "(Z+x+)", "(_:x:)"],
+      // repeated beyond the documented counts, mixed, or bare
+      ...["(qqqqq)", "(qq-)", "(q-q)", "(UU)", "(%%%)", "(mmm)", "qq"],
     ])("%s -> undefined", par.miss)
   })
 

@@ -283,7 +283,7 @@ const DELIM_ARG_FLAG_CATS: ReadonlySet<FlagCategory> = new Set([
  * specific marker prefix (`#` for `glob_flag`, `#q` for `glob_qualifier`).
  *
  * Tries raw verbatim; on miss, retries the inner form after stripping the
- * marker prefix, then the category's own `formKey` (`globFlagArgKey`). A
+ * marker prefix, then the category's own `formKey` (`(#a1)`, `(qq)`). A
  * bare letter that is NOT a documented flag never cross-resolves into an
  * unrelated category.
  */
@@ -383,6 +383,17 @@ function globFlagArgKey(t: string): string | undefined {
   if (m[1] === undefined) return "c"
   return Number(m[1]) <= 254 ? "a" : undefined
 }
+
+// `param_expn_flag` letters repeated as the manual documents, inside parens:
+// `q` two to four times or once with `-` / `+`; `%`, `A`, `m` twice; `~`
+// toggling, any number of times.
+const repeatedParamFlagKey = keyTable([
+  [String.raw`\((?:q{2,4}|q[-+])\)`, "q"],
+  [String.raw`\(%%\)`, "%"],
+  [String.raw`\(AA\)`, "A"],
+  [String.raw`\(mm\)`, "m"],
+  [String.raw`\(~{2,}\)`, "~"],
+])
 
 function flagInnerKey(cat: FlagCategory, t: string): string | undefined {
   const inner = t.match(/^\((.+)\)$/)?.[1]
@@ -585,7 +596,10 @@ const resolverOverrides: { readonly [K in DocCategory]?: Resolver<K> } = {
   special_param: resolveSpecialParam,
   redirection: resolveRedir,
   subscript_flag: parensAgnosticFlagResolver("subscript_flag"),
-  param_expn_flag: parensAgnosticFlagResolver("param_expn_flag"),
+  param_expn_flag: parensAgnosticFlagResolver(
+    "param_expn_flag",
+    repeatedParamFlagKey,
+  ),
   history_expn: resolveHistory,
   glob_flag: parensAgnosticFlagResolver("glob_flag", globFlagArgKey),
   glob_qualifier: parensAgnosticFlagResolver("glob_qualifier"),
