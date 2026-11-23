@@ -163,9 +163,10 @@ function redirTailPattern(groupOp: string, tail: string): string {
  * - led by an event designator: that event (`!42` → `!n`), whatever word
  *   designators and modifiers follow — the tail is not validated (`!42:p` →
  *   `!n`; `!$` → `!`, the event-less form)
- * - led by `:`: one word designator or modifier, in the form zsh writes it
- *   after an event, in `${name:…}` and in `*(:…)` (`:h2` → `h`, `:2-$` →
- *   `x-y`); a chain (`:a:h`) is no single record and misses
+ * - led by `:`: one word designator or modifier — its id (`:n`, `:s`), or
+ *   the form zsh writes after an event, in `${name:…}` and in `*(:…)`
+ *   (`:h2` → `h`, `:2-$` → `x-y`); a chain (`:a:h`) is no single record
+ *   and misses
  *
  * A bare word designator or modifier (`0`, `h`) is no history token: only
  * the direct step finds it, and the walk declines it (`walkAdmits`).
@@ -214,20 +215,17 @@ const historyEventKey = keyTable([
 ])
 
 /**
- * One word designator or modifier, its leading `:` stripped. A modifier key
- * must name a modifier record: the bare-letter form would otherwise reach
- * the word designator `n`.
+ * One word designator or modifier, its leading `:` stripped: its id, unless
+ * an event designator's (`:!!` misses), or a form zsh writes.
  */
 function resolveHistoryComponent(
   lexicon: Lexicon,
   c: string,
 ): ResolvedHit<"history_expn"> | undefined {
-  const historyHit = (key: string) => hitAt(lexicon, "history_expn", key)
-  const word = wordDesignatorKey(c)
-  if (word !== undefined) return historyHit(word)
-  const mod = modifierKey(c)
-  const hit = mod === undefined ? undefined : historyHit(mod)
-  return hit?.record.subKind === "modifier" ? hit : undefined
+  const direct = hitAt(lexicon, "history_expn", c)
+  if (direct && direct.record.subKind !== "event-designator") return direct
+  const key = wordDesignatorTemplateKey(c) ?? modifierKey(c)
+  return key === undefined ? undefined : hitAt(lexicon, "history_expn", key)
 }
 
 // A range endpoint: a word number, `^` or `$`.
@@ -241,19 +239,13 @@ const wordDesignatorTemplateKey = keyTable([
   [`${WORD}-`, "x-"],
 ])
 
-function wordDesignatorKey(c: string): string | undefined {
-  return /^[0^$%*]$/.test(c) ? c : wordDesignatorTemplateKey(c)
-}
-
-// Beyond the bare letter: `h` and `t` take a digit run; `s` takes a
-// delimiter, then operands — not parsed, as they may hold `:` (`s/a:b/c/`),
-// so a chain after them goes unnoticed; `s` and `&` take a `g` prefix.
+// Beyond the id: `h` and `t` take a digit run; `s` takes a delimiter, then
+// operands — not parsed, as they may hold `:` (`s/a:b/c/`), so a chain after
+// them goes unnoticed; `s` and `&` take a `g` prefix.
 function modifierKey(c: string): string | undefined {
   if (/^g?s./s.test(c)) return "s"
   if (/^g?&$/.test(c)) return "&"
-  const digitsTaker = c.match(/^([ht])\d+$/)?.[1]
-  if (digitsTaker) return digitsTaker
-  return c.length === 1 && c !== "s" ? c : undefined
+  return c.match(/^([ht])\d+$/)?.[1]
 }
 
 // Single-letter flag categories. Lexicon keys are letters (`e`, `U`, `i`);

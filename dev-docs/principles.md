@@ -40,7 +40,17 @@ Per-category resolvers bridge raw user text to documented identity. Lexicon-awar
   - decompose a redirection token into group-op + tail
 - **Out:** extracting individual flags from an in-context parameter-expansion arg list like `(@rs:/:j[\])`. User-code parsing — a different problem class.
 
-Accepted forms are zsh's, not guesses: what zsh writes resolves (`:h`, `!42:p`); a near-miss stays a miss (`:s` without operands, the placeholder `:n`). A miss sends the caller to the grammar; an accepted guess teaches none.
+Accepted forms are zsh's grammar or the lexicon's own, never guesses:
+
+- **Resolves:**
+  - what zsh writes: `:h`, `!42:p`, `(s.:.)`
+  - a record's id, bare or in its category's wrapper — even where zsh rejects the form:
+    - flags: parens, marker optional (`(j)`, `(#a)`)
+    - history word designators and modifiers: `:` (`:s`, `:n`)
+  - a flag's display, the manual's heading: `g:opts:`, `(g:opts:)`
+- **Misses:** everything else, near-misses included: `(_:x:)`, `(#a255)`, `:gs`
+
+A miss sends the caller to the grammar; an accepted guess teaches none.
 
 In-context tokenization, if it belongs anywhere, belongs in the extension's `src/analysis/`. Resolvers stop at "is this raw string a documented thing?".
 

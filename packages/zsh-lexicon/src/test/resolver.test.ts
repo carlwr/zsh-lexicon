@@ -145,6 +145,10 @@ describe("resolveHistory", () => {
     [":2*", "x*"],
     [":^*", "x*"],
     [":2-", "x-"],
+    // an id, even where zsh rejects the form
+    [":n", "n"],
+    [":x-y", "x-y"],
+    [":s", "s"],
   ])("component: %s -> %s", hist.hit)
 
   test.each([
@@ -169,13 +173,12 @@ describe("resolveHistory", () => {
     // a chain is no single record
     ":a:h",
     ":h:t",
-    // a placeholder or a non-modifier letter is no component
-    ":n",
-    ":x-y",
+    // a letter no record names
     ":H",
     ":g",
-    // `s` needs a delimiter; digits only after `h`/`t`
-    ":s",
+    // event designators take no `:`
+    ":!!",
+    // `gs` needs a delimiter; digits only after `h`/`t`
     ":gs",
     ":a2",
     ":",

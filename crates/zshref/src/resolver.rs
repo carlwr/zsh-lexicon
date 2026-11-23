@@ -547,25 +547,25 @@ fn is_event_tail(tail: &str) -> bool {
         || tail.starts_with(['^', '$', '*', '%'])
 }
 
-/// One word designator or modifier, its `:` stripped. Mirrors
-/// `resolveHistoryComponent`: a modifier key must name a modifier record.
+/// One word designator or modifier, its `:` stripped: its id, unless an
+/// event designator's, or a form zsh writes. Mirrors
+/// `resolveHistoryComponent`.
 fn resolve_history_component<'lex>(
     lexicon: &'lex Lexicon,
     cat: DocCategory,
     c: &str,
 ) -> Option<ResolvedHit<'lex>> {
-    if let Some(key) = word_designator_key(c) {
-        return find_by_id(lexicon, cat, key, None);
+    let direct =
+        find_by_id(lexicon, cat, c, None).filter(|h| h.rec.sub_kind() != Some("event-designator"));
+    if direct.is_some() {
+        return direct;
     }
-    find_by_id(lexicon, cat, modifier_key(c)?, None)
-        .filter(|h| h.rec.sub_kind() == Some("modifier"))
+    let key = word_designator_template_key(c).or_else(|| modifier_key(c))?;
+    find_by_id(lexicon, cat, key, None)
 }
 
-/// Mirrors `wordDesignatorKey`.
-fn word_designator_key(c: &str) -> Option<&str> {
-    if matches!(c, "0" | "^" | "$" | "%" | "*") {
-        return Some(c);
-    }
+/// Mirrors `wordDesignatorTemplateKey`.
+fn word_designator_template_key(c: &str) -> Option<&str> {
     if is_word_number(c) {
         return Some("n");
     }
@@ -601,7 +601,7 @@ fn modifier_key(c: &str) -> Option<&str> {
     if c.strip_prefix(['h', 't']).is_some_and(is_word_number) {
         return Some(&c[..1]);
     }
-    (c.chars().count() == 1 && c != "s").then_some(c)
+    None
 }
 
 fn resolve_parens_agnostic_flag<'lex>(
