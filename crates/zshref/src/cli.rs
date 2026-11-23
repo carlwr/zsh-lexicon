@@ -8,7 +8,7 @@ use crate::tools::schema::Shape;
 use crate::tools::text::Target;
 use crate::tools::{self, Field, Tool, ToolName, ToolSet};
 use anyhow::Result;
-use clap::error::ErrorKind;
+use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{Arg, ArgAction, ArgMatches, Command, ValueHint};
 use serde_json::{Map, Value, json};
 
@@ -319,7 +319,14 @@ fn version_arg() -> Arg {
 pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Result<i32> {
     let matches = match cmd.try_get_matches_from_mut(std::env::args_os()) {
         Ok(m) => m,
-        Err(err) => return Ok(output::handle_clap_error(err)),
+        Err(err) => {
+            let hint = positional_hint(&err, tool_set);
+            let code = output::handle_clap_error(err);
+            if let Some(hint) = hint {
+                eprintln!("\nhint: {hint}");
+            }
+            return Ok(code);
+        }
     };
     let Some((sub_name, sub_matches)) = matches.subcommand() else {
         return Ok(render_help(cmd, None));
@@ -376,6 +383,36 @@ pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Resu
             Ok(0)
         }
     }
+}
+
+/// `zshref docs typeset`: a value given positionally, to a tool whose
+/// required field is unset. None for a value needing more than `'…'`.
+fn positional_hint(err: &clap::Error, tool_set: &ToolSet) -> Option<String> {
+    if err.kind() != ErrorKind::UnknownArgument {
+        return None;
+    }
+    let Some(ContextValue::String(arg)) = err.get(ContextKind::InvalidArg) else {
+        return None;
+    };
+    if arg.starts_with('-') || arg.contains('\'') {
+        return None;
+    }
+    let argv: Vec<String> = std::env::args_os()
+        .skip(1)
+        .filter_map(|a| a.into_string().ok())
+        .collect();
+    let tool = argv.iter().find_map(|a| tool_set.by_stem(a))?;
+    let flag = format!("--{}", tool.fields.iter().find(|f| f.required)?.key);
+    if argv
+        .iter()
+        .any(|a| a == &flag || a.starts_with(&format!("{flag}=")))
+    {
+        return None;
+    }
+    Some(format!(
+        "pass it as an option: zshref {} {flag} '{arg}'",
+        tool.name
+    ))
 }
 
 fn render_help(mut cmd: Command, subcommand: Option<&str>) -> i32 {

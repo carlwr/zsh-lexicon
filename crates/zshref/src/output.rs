@@ -77,7 +77,7 @@ pub fn handle_clap_error(err: clap::Error) -> i32 {
                 );
                 let _ = writeln!(
                     stderr,
-                    "hint: to find matches by substring, use: zshref search --query <SUBSTRING>"
+                    "hint: to fuzzy-search names, use: zshref search --query <QUERY>"
                 );
             }
             2
