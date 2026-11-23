@@ -471,23 +471,42 @@ fn resolve_parens_agnostic_flag<'lex>(
     raw: &str,
 ) -> Option<ResolvedHit<'lex>> {
     let t = raw.trim();
-    if let Some(h) = try_flag_key(lexicon, cat, t, false) {
-        return Some(h);
-    }
-    if !(t.starts_with('(') && t.ends_with(')') && t.len() >= 2) {
-        return None;
-    }
+    try_flag_key(lexicon, cat, t, false)
+        .or_else(|| try_flag_key(lexicon, cat, flag_inner_key(cat, t)?, true))
+        .or_else(|| {
+            let key = match cat.as_str() {
+                "glob_flag" => glob_flag_arg_key(t)?,
+                _ => return None,
+            };
+            find_by_id(lexicon, cat, key, None)
+        })
+}
 
-    let inner = &t[1..t.len() - 1];
+/// `t` unwrapped from its parens and the category's marker prefix. Mirrors
+/// `flagInnerKey`.
+fn flag_inner_key(cat: DocCategory, t: &str) -> Option<&str> {
+    let inner = t.strip_prefix('(')?.strip_suffix(')')?;
     let stripped = match cat.as_str() {
         "glob_flag" => inner.strip_prefix('#').unwrap_or(inner),
         "glob_qualifier" => inner.strip_prefix("#q").unwrap_or(inner),
         _ => inner,
     };
-    if stripped.is_empty() {
-        return None;
+    (!stripped.is_empty()).then_some(stripped)
+}
+
+/// `glob_flag` arguments, in the `(#…)` form zsh writes (`pattern.c`): `a`
+/// takes an error count up to 254, `c` optional bounds `N,M`. Mirrors
+/// `globFlagArgKey`.
+fn glob_flag_arg_key(t: &str) -> Option<&'static str> {
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    let inner = t.strip_prefix("(#")?.strip_suffix(')')?;
+    if let Some(n) = inner.strip_prefix('a') {
+        let ok = !n.is_empty() && digits(n) && n.parse::<u32>().is_ok_and(|n| n <= 254);
+        return ok.then_some("a");
     }
-    try_flag_key(lexicon, cat, stripped, true)
+    let bounds = inner.strip_prefix('c')?;
+    let (lo, hi) = bounds.split_once(',').unwrap_or((bounds, ""));
+    (digits(lo) && digits(hi)).then_some("c")
 }
 
 /// Try a key against the flag map. For categories whose flags take

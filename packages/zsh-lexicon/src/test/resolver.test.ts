@@ -320,10 +320,27 @@ describe("parens-agnostic flag resolvers", () => {
     ])("%s -> undefined", par.miss)
   })
 
-  test.each(["Z", "(Z)", "(#Z)", "(#)", ""])(
-    "glob_flag: %s -> undefined",
-    cases("glob_flag").miss,
-  )
+  describe("glob_flag", () => {
+    const glob = cases("glob_flag")
+    // numeric arguments, in the `(#…)` form only
+    test.each([
+      ["(#a0)", "a"],
+      ["(#a254)", "a"],
+      ["(#c2)", "c"],
+      ["(#c1,3)", "c"],
+      ["(#c,3)", "c"],
+      ["(#c2,)", "c"],
+      ["(#c,)", "c"],
+    ])("%s -> %s", glob.hit)
+    test.each([
+      ...["Z", "(Z)", "(#Z)", "(#)", ""],
+      // out of range, combined flags, too many bounds, a sign
+      ...["(#a255)", "(#a99999999999999999999)", "(#a1i)", "(#c1,3,4)"],
+      "(#c-1)",
+      // not the `(#…)` form
+      ...["(a1)", "#a1", "a1"],
+    ])("%s -> undefined", glob.miss)
+  })
 
   test.each(["Z", "(Z)", "(#qZ)", "(#q)", ""])(
     "glob_qualifier: %s -> undefined",

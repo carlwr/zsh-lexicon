@@ -283,18 +283,21 @@ const DELIM_ARG_FLAG_CATS: ReadonlySet<FlagCategory> = new Set([
  * specific marker prefix (`#` for `glob_flag`, `#q` for `glob_qualifier`).
  *
  * Tries raw verbatim; on miss, retries the inner form after stripping the
- * marker prefix. A bare letter that is NOT a documented flag never
- * cross-resolves into an unrelated category.
+ * marker prefix, then the category's own `formKey` (`globFlagArgKey`). A
+ * bare letter that is NOT a documented flag never cross-resolves into an
+ * unrelated category.
  */
 function parensAgnosticFlagResolver<K extends FlagCategory>(
   cat: K,
+  formKey?: (t: string) => string | undefined,
 ): Resolver<K> {
   return (lexicon, raw) => {
     const t = raw.trim()
     const direct = tryFlagKey(lexicon, cat, t, false)
     if (direct) return direct
     const inner = flagInnerKey(cat, t)
-    return inner ? tryFlagKey(lexicon, cat, inner, true) : undefined
+    const wrapped = inner ? tryFlagKey(lexicon, cat, inner, true) : undefined
+    return wrapped ?? (formKey && resolveByKey(lexicon, cat, t, formKey))
   }
 }
 
@@ -367,6 +370,18 @@ function flagArgs(
     i = end + 1
   }
   return args
+}
+
+/**
+ * `glob_flag` arguments, in the `(#…)` form zsh writes (`pattern.c`): `a`
+ * takes an error count up to 254, `c` optional bounds `N,M`. Bare `a1` and
+ * `(a1)` miss: as a glob qualifier, `(a1)` is an access time.
+ */
+function globFlagArgKey(t: string): string | undefined {
+  const m = t.match(/^\(#(?:a(\d+)|c\d*(?:,\d*)?)\)$/)
+  if (!m) return undefined
+  if (m[1] === undefined) return "c"
+  return Number(m[1]) <= 254 ? "a" : undefined
 }
 
 function flagInnerKey(cat: FlagCategory, t: string): string | undefined {
@@ -572,7 +587,7 @@ const resolverOverrides: { readonly [K in DocCategory]?: Resolver<K> } = {
   subscript_flag: parensAgnosticFlagResolver("subscript_flag"),
   param_expn_flag: parensAgnosticFlagResolver("param_expn_flag"),
   history_expn: resolveHistory,
-  glob_flag: parensAgnosticFlagResolver("glob_flag"),
+  glob_flag: parensAgnosticFlagResolver("glob_flag", globFlagArgKey),
   glob_qualifier: parensAgnosticFlagResolver("glob_qualifier"),
   job_spec: resolveJobSpec,
   special_function: resolveSpecialFunction,
