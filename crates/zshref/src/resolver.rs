@@ -424,13 +424,7 @@ fn resolve_literal<'lex>(
     cat: DocCategory,
     raw: &str,
 ) -> Option<ResolvedHit<'lex>> {
-    let trimmed = raw.trim();
-    find_by(
-        lexicon,
-        cat,
-        |r| r.id() == trimmed || r.display() == trimmed,
-        None,
-    )
+    find_by_id(lexicon, cat, raw.trim(), None)
 }
 
 fn resolve_option_via_resolver<'lex>(

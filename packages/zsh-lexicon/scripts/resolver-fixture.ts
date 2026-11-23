@@ -61,6 +61,7 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "${}",
     "$bogus",
     "${bogus}",
+    "compstate[\n]",
   ],
   redirection: [
     "> file",
@@ -78,6 +79,7 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "2>&",
     "<&file",
     "<& file",
+    ">a\nb",
   ],
   subscript_flag: [
     "w",
@@ -127,6 +129,7 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "(j:a::b:)",
     "(j:,:x)",
     "(ps:\\n:)",
+    "(j:\n:)",
     "(jx,x)",
     "(j ,)",
     "(j},})",
@@ -339,6 +342,8 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "1",
     "%?",
     "not-a-spec",
+    "%a\nb",
+    "%?a\nb",
   ],
   special_function: [
     "chpwd",
@@ -386,6 +391,12 @@ const crossCategoryInputs: Inputs = [
   ")",
   "()",
   "(#i)",
+  // whitespace inside a wrapper
+  "( e )",
+  "(# i)",
+  "(#q /)",
+  "$ HOME",
+  "${ HOME }",
   ">",
   ">&",
   "<&",
@@ -506,16 +517,17 @@ function recordInputs<K extends DocCategory>(lexicon: Lexicon, cat: K): Inputs {
 }
 
 /**
- * Printable ASCII, one line. Keeps the fixture clear of inputs where a JS
- * regex and Rust's `char` methods legitimately disagree (Unicode whitespace,
- * line terminators) — those have no right answer to pin.
+ * Printable ASCII and `\n`, where JS `trim` and `\s` agree with Rust's
+ * `trim` and `is_whitespace`. Keeps the fixture clear of inputs where they
+ * legitimately disagree (Unicode whitespace) — those have no right answer
+ * to pin.
  */
-const INPUT_RE = /^[\x20-\x7E]*$/
+const INPUT_RE = /^[\x20-\x7E\n]*$/
 
 function checkInput(where: string, input: string): void {
   if (!INPUT_RE.test(input)) {
     throw new Error(
-      `${where}: input ${JSON.stringify(input)} is not printable ASCII`,
+      `${where}: input ${JSON.stringify(input)} is not printable ASCII or \\n`,
     )
   }
 }

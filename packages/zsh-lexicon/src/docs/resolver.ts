@@ -34,15 +34,16 @@
  */
 
 import { escapeRegExp, isDefined, isSingle } from "@carlwr/typescript-extra"
-import { mkDocumented, redirSlugFromSig } from "./brands.ts"
+import { redirSlugFromSig } from "./brands.ts"
 import type { Lexicon } from "./lexicon.ts"
+import { normalizeOptName } from "./normalize-option.ts"
 import {
   classifyOrder,
   type DocCategory,
   type DocRecordMap,
   docCategories,
 } from "./taxonomy.ts"
-import type { Documented, RedirectionDoc } from "./types.ts"
+import type { RedirectionDoc } from "./types.ts"
 
 // --- Resolvers --------------------------------------------------------------
 
@@ -53,25 +54,24 @@ type Resolver<K extends DocCategory> = (
 
 /**
  * The hit for `id` when `lexicon[cat]` has it — membership check and record
- * fetch in one, so no resolver answers an id the lexicon lacks. Centralizes
- * the brand-peel cast needed when `cat` is generic.
+ * fetch in one, so no resolver answers an id the lexicon lacks. `id` is
+ * looked up as given: callers normalize. Centralizes the brand-peel cast
+ * needed when `cat` is generic.
  */
 function hitAt<K extends DocCategory>(
   lexicon: Lexicon,
   cat: K,
-  id: Documented<K>,
+  id: string,
   feedback?: ResolverFeedback,
 ): ResolvedHit<K> | undefined {
-  const record = (lexicon[cat] as ReadonlyMap<string, DocRecordMap[K]>).get(
-    id as string,
-  )
+  const record = (lexicon[cat] as ReadonlyMap<string, DocRecordMap[K]>).get(id)
   if (record === undefined) return undefined
   return feedback ? { record, feedback } : { record }
 }
 
-/** Resolver for categories whose raw-to-key mapping is pure normalization. */
+/** Resolver for categories whose raw-to-key mapping is a trim. */
 function simpleResolver<K extends DocCategory>(cat: K): Resolver<K> {
-  return (lexicon, raw) => hitAt(lexicon, cat, mkDocumented(cat, raw))
+  return (lexicon, raw) => hitAt(lexicon, cat, raw.trim())
 }
 
 /**
@@ -88,7 +88,7 @@ function resolveByKey<K extends DocCategory>(
   if (!t) return undefined
   const key = matchKey(t)
   if (!key) return undefined
-  return hitAt(lexicon, cat, mkDocumented(cat, key))
+  return hitAt(lexicon, cat, key)
 }
 
 /**
@@ -103,13 +103,8 @@ function resolveRedir(
   raw: string,
 ): ResolvedHit<"redirection"> | undefined {
   return (
-    hitAt(lexicon, "redirection", mkDocumented("redirection", raw)) ??
     // Sig-form close-variant: doc sig (`> word`) → id (`>_word`).
-    hitAt(
-      lexicon,
-      "redirection",
-      mkDocumented("redirection", redirSlugFromSig(raw.trim())),
-    ) ??
+    hitAt(lexicon, "redirection", redirSlugFromSig(raw.trim())) ??
     resolveByKey(lexicon, "redirection", raw, t => matchRedirKey(lexicon, t))
   )
 }
@@ -149,7 +144,7 @@ function redirTailMatches(
     groupOp === "<<[-]"
       ? String.raw`\s*\S.*`
       : redirTailPattern(groupOp, docTail(sig, groupOp.length))
-  return new RegExp(`^${pat}$`).test(tail)
+  return new RegExp(`^${pat}$`, "s").test(tail)
 }
 
 function redirTailPattern(groupOp: string, tail: string): string {
@@ -227,8 +222,7 @@ function resolveHistoryComponent(
   lexicon: Lexicon,
   c: string,
 ): ResolvedHit<"history_expn"> | undefined {
-  const historyHit = (key: string) =>
-    hitAt(lexicon, "history_expn", mkDocumented("history_expn", key))
+  const historyHit = (key: string) => hitAt(lexicon, "history_expn", key)
   const word = wordDesignatorKey(c)
   if (word !== undefined) return historyHit(word)
   const mod = modifierKey(c)
@@ -313,9 +307,9 @@ function tryFlagKey<K extends FlagCategory>(
   key: string,
   inParens: boolean,
 ): ResolvedHit<K> | undefined {
-  const direct = hitAt(lexicon, cat, mkDocumented(cat, key))
+  const direct = hitAt(lexicon, cat, key)
   if (direct || !DELIM_ARG_FLAG_CATS.has(cat)) return direct
-  const hit = hitAt(lexicon, cat, mkDocumented(cat, key.slice(0, 1)))
+  const hit = hitAt(lexicon, cat, key.slice(0, 1))
   const arity = hit?.record.args.length ?? 0
   if (!hit || arity === 0) return undefined
   if (key === hit.record.sig) return hit
@@ -396,14 +390,14 @@ const repeatedParamFlagKey = keyTable([
 ])
 
 function flagInnerKey(cat: FlagCategory, t: string): string | undefined {
-  const inner = t.match(/^\((.+)\)$/)?.[1]
+  const inner = t.match(/^\((.+)\)$/s)?.[1]
   if (!inner) return undefined
   if (cat === "glob_flag") return inner.replace(/^#/, "")
   if (cat === "glob_qualifier") return inner.replace(/^#q/, "")
   return inner
 }
 
-const SUBSCRIPTED_PARAM_RE = /^([A-Za-z_][A-Za-z0-9_]*)\[(.+)\]$/
+const SUBSCRIPTED_PARAM_RE = /^([A-Za-z_][A-Za-z0-9_]*)\[(.+)\]$/s
 
 /**
  * Strip a `$` / `${…}` parameter sigil, returning the bare name. `undefined`
@@ -429,39 +423,29 @@ function resolveParamSubscript(
 ): ResolvedHit<"special_param"> | undefined {
   const m = raw.trim().match(SUBSCRIPTED_PARAM_RE)
   if (!m) return undefined
-  return hitAt(
-    lexicon,
-    "special_param",
-    mkDocumented("special_param", m[1] ?? ""),
-    {
-      kind: "subscripted",
-      subscript: m[2] ?? "",
-    },
-  )
+  return hitAt(lexicon, "special_param", m[1] ?? "", {
+    kind: "subscripted",
+    subscript: m[2] ?? "",
+  })
 }
 
 /**
  * Special-parameter resolver. A `$NAME` / `${NAME}` sigil is stripped and the
  * bare name resolved — the only path that reaches the punctuation params
  * (`$#`, `$?`, `$!`, …), which have no leading letter to anchor a literal
- * lookup, and which also accepts `$PATH`, `${HOME}`, etc. Otherwise literal
- * first, then the `[...]` subscript close-variant. Wider user-expression
- * parsing stays out of scope.
+ * lookup, and which also accepts `$PATH`, `${HOME}`, etc. Then, sigiled or
+ * not, the `[...]` subscript close-variant. Wider user-expression parsing
+ * stays out of scope.
  */
 function resolveSpecialParam(
   lexicon: Lexicon,
   raw: string,
 ): ResolvedHit<"special_param"> | undefined {
   const name = stripParamSigil(raw.trim())
-  if (name !== undefined) {
-    return (
-      hitAt(lexicon, "special_param", mkDocumented("special_param", name)) ??
-      resolveParamSubscript(lexicon, name)
-    )
-  }
+  if (name === undefined) return resolveParamSubscript(lexicon, raw)
   return (
-    hitAt(lexicon, "special_param", mkDocumented("special_param", raw)) ??
-    resolveParamSubscript(lexicon, raw)
+    hitAt(lexicon, "special_param", name) ??
+    resolveParamSubscript(lexicon, name)
   )
 }
 
@@ -480,8 +464,8 @@ function resolveJobSpec(
 
 const JOB_LITERAL_RE = /^%(?:%|\+|-)$/
 const JOB_NUMBER_RE = /^%\d+$/
-const JOB_CONTAINS_RE = /^%\?.+$/
-const JOB_STRING_RE = /^%.+$/
+const JOB_CONTAINS_RE = /^%\?.+$/s
+const JOB_STRING_RE = /^%.+$/s
 
 function jobSpecKey(t: string): string | undefined {
   if (JOB_LITERAL_RE.test(t)) return t
@@ -631,8 +615,8 @@ function promptTextEnd(t: string, i: number, end: string): number | undefined {
 }
 
 /**
- * Special-function resolver. Literal first for hook names and literal TRAP*
- * names. Two compositional fallbacks for the patterns zsh exposes:
+ * Special-function resolver; hook names and literal TRAP* names hit the
+ * direct step. Two compositional fallbacks for the patterns zsh exposes:
  *
  * - a hook record's `hookArray` (`precmd_functions`) → that hook record
  *   (companion array is the same concept).
@@ -645,11 +629,8 @@ function resolveSpecialFunction(
   lexicon: Lexicon,
   raw: string,
 ): ResolvedHit<"special_function"> | undefined {
-  return (
-    hitAt(lexicon, "special_function", mkDocumented("special_function", raw)) ??
-    resolveByKey(lexicon, "special_function", raw, t =>
-      matchSpecialFunctionKey(lexicon, t),
-    )
+  return resolveByKey(lexicon, "special_function", raw, t =>
+    matchSpecialFunctionKey(lexicon, t),
   )
 }
 
@@ -682,7 +663,7 @@ function resolveOption(
   lexicon: Lexicon,
   raw: string,
 ): ResolvedHit<"option"> | undefined {
-  const literal = hitAt(lexicon, "option", mkDocumented("option", raw))
+  const literal = hitAt(lexicon, "option", normalizeOptName(raw))
   if (literal) return literal
   const trimmed = raw.trim()
   const m = trimmed.match(NO_PREFIX_RE)
@@ -690,7 +671,7 @@ function resolveOption(
     const stripped = hitAt(
       lexicon,
       "option",
-      mkDocumented("option", trimmed.slice(m[0].length)),
+      normalizeOptName(trimmed.slice(m[0].length)),
       INPUT_NEGATED,
     )
     if (stripped) return stripped
@@ -724,8 +705,8 @@ function resolveOptionFlag(
   return undefined
 }
 
-// Default: `simpleResolver(cat)` — trim + normalize + lexicon lookup. Only
-// lexicon-aware categories override.
+// Default: `simpleResolver(cat)` — trim + lexicon lookup. Only lexicon-aware
+// categories override.
 //
 // `param_expn`: ids are literal template strings (`${name:-word}`), so the
 // default will essentially never match a live token. Reached via search/docs;
@@ -771,7 +752,7 @@ export type ResolvedHit<K extends DocCategory> = {
  * (trimmed `raw` as the key, never lossy), then the category's resolver —
  * lexicon-aware parsing such as `option`'s `no_`-stripping and `-J`/`+J`
  * flags, or redirections decomposed into group-op + tail; most categories
- * just normalize + `Map.has`.
+ * add nothing to the direct step.
  *
  * Direct precedence is load-bearing for template-key categories, where the
  * literal key and a live token resolved through templates must not collide:
@@ -787,7 +768,7 @@ export function resolve<K extends DocCategory>(
   cat: K,
   raw: string,
 ): ResolvedHit<K> | undefined {
-  const key = raw.trim() as Documented<K>
+  const key = raw.trim()
   return (
     (key ? hitAt(lexicon, cat, key) : undefined) ?? resolvers[cat](lexicon, raw)
   )

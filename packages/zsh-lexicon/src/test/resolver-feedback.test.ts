@@ -171,7 +171,8 @@ describe("resolve(lexicon, 'special_param', raw) — subscripted", () => {
   test("any subscript of a known name, bare or sigiled, surfaces as feedback", () => {
     const input = fcu.record({
       id: fcu.element(["compstate", "pipestatus"]),
-      subscript: fc.string({ minLength: 1 }),
+      // any ASCII, line breaks included
+      subscript: fc.string({ minLength: 1, unit: "binary-ascii" }),
       wrap: fcu.element(["%", "$%", "${%}"]),
     })
     fc.assert(
@@ -225,6 +226,9 @@ describe("resolve(lexicon, 'special_param', raw) — $/${…} sigil strip", () =
     // unknown bare name after stripping
     "$bogus",
     "${bogus}",
+    // whitespace inside the sigil
+    "$ PATH",
+    "${ PATH }",
   ])("%s → undefined", raw => {
     expect(resolve(sigilLexicon, "special_param", raw)).toBeUndefined()
   })

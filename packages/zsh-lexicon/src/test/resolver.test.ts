@@ -211,6 +211,8 @@ describe("resolveRedir", () => {
     ["&>", "&>_word"],
     [">&file", ">&_word"],
     [">&-", ">&_-"],
+    // a word may span lines
+    [">a\nb", ">_word"],
   ])("%s -> %s", redir.hit)
 
   test.each([
@@ -284,6 +286,8 @@ describe("parens-agnostic flag resolvers", () => {
       ...["e:string:", "(e:string:)", "I:2:"],
       // bare: `:` only
       ...["n[2]", "s/a/"],
+      // whitespace inside the parens
+      "( e )",
     ])("%s -> undefined", sub.miss)
   })
 
@@ -299,6 +303,7 @@ describe("parens-agnostic flag resolvers", () => {
       ["(Z+C+)", "Z"],
       ["(l.7..0..+.)", "l"],
       ["(s::)", "s"],
+      ["(j:\n:)", "j"],
       ["I:2:", "I"],
       // documented forms of checked arguments
       ["g:opts:", "g"],
@@ -351,10 +356,12 @@ describe("parens-agnostic flag resolvers", () => {
       "(#c-1)",
       // not the `(#…)` form
       ...["(a1)", "#a1", "a1"],
+      // whitespace inside the parens
+      "(# i)",
     ])("%s -> undefined", glob.miss)
   })
 
-  test.each(["Z", "(Z)", "(#qZ)", "(#q)", ""])(
+  test.each(["Z", "(Z)", "(#qZ)", "(#q)", "(#q /)", ""])(
     "glob_qualifier: %s -> undefined",
     cases("glob_qualifier").miss,
   )
@@ -371,6 +378,8 @@ describe("resolveJobSpec", () => {
     ["%bash", "%string"],
     ["%?foo", "%?string"],
     ["  %1  ", "%number"],
+    ["%a\nb", "%string"],
+    ["%?a\nb", "%?string"],
   ])("%s -> %s", job.hit)
 
   test.each(["", "   ", "foo", "1", "%", "%?", "not-a-spec"])(
