@@ -297,9 +297,10 @@ function parensAgnosticFlagResolver<K extends FlagCategory>(
 
 /**
  * Try a key against the flag map. For `DELIM_ARG_FLAG_CATS`, also accepts
- * an argument-taking flag in its documented form (`g:opts:`) or with
- * arguments as zsh delimits them (`flagArgs`): `j:,:`, and inside parens
- * `(s.:.)`, `(j[,])`. An argument zsh rejects misses (`(g:x:)`).
+ * an argument-taking flag in its display form, the manual's heading
+ * (`g:opts:`), or with arguments as zsh delimits them (`flagArgs`): `j:,:`,
+ * and inside parens `(s.:.)`, `(j[,])`. An argument zsh rejects misses
+ * (`(g:x:)`), as does one the enclosing construct cannot hold (`(j},})`).
  */
 function tryFlagKey<K extends FlagCategory>(
   lexicon: Lexicon,
@@ -312,7 +313,7 @@ function tryFlagKey<K extends FlagCategory>(
   const hit = hitAt(lexicon, cat, key.slice(0, 1))
   const arity = hit?.record.args.length ?? 0
   if (!hit || arity === 0) return undefined
-  if (key === hit.record.sig) return hit
+  if (key === hit.record.display) return hit
   const args = flagArgs(key.slice(1), inParens)
   const check = FLAG_ARG_CHECK[cat]?.[hit.record.id]
   const ok =

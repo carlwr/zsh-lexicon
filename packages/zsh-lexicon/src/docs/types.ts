@@ -50,9 +50,11 @@ export interface DocRecordBase<K extends DocCategory> {
   readonly id: Documented<K>
   /**
    * Surface form for display: printable ASCII with spaces, non-empty. The
-   * `id` unless the manual's form is not shell-safe — an option's
-   * `AUTO_CD`, a redirection's `> word`, a colon flag's `j:string:`, a
-   * history modifier's `h [ digits ]`.
+   * `id` unless the manual's form differs from it:
+   *
+   * - normalized in the id: an option's `AUTO_CD`
+   * - not shell-safe: a redirection's `> word`, a history modifier's `h [ digits ]`
+   * - with argument markers: a flag's `j:string:`
    */
   readonly display: string
 }

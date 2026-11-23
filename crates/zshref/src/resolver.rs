@@ -666,9 +666,10 @@ fn glob_flag_arg_key(t: &str) -> Option<&'static str> {
 
 /// Try a key against the flag map. For categories whose flags take
 /// delimited arguments (`param_expn_flag`, `subscript_flag`), also accepts
-/// an argument-taking flag in its documented form (`g:opts:`) or with
+/// an argument-taking flag in its display form (`g:opts:`) or with
 /// arguments as zsh delimits them (`flag_args`); an argument zsh rejects
-/// misses. Mirrors `tryFlagKey`.
+/// misses, as does one the enclosing construct cannot hold. Mirrors
+/// `tryFlagKey`.
 fn try_flag_key<'lex>(
     lexicon: &'lex Lexicon,
     cat: DocCategory,
@@ -687,7 +688,7 @@ fn try_flag_key<'lex>(
     if arity == 0 {
         return None;
     }
-    if key == h.rec.str("sig") {
+    if key == h.display {
         return Some(h);
     }
     let args = flag_args(&key[letter..], in_parens)?;

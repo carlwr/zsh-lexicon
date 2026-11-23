@@ -33,9 +33,8 @@ export const mkDocumented = <K extends DocCategory>(
 
 /**
  * A record's identity fields — `category`, `id`, `display`, in that order,
- * so a spread puts them first. `display` defaults to the id — the rule for
- * every category whose manual form is shell-safe; the others pass the
- * manual's form explicitly (see `DocRecordBase.display`).
+ * so a spread puts them first. `display` defaults to the id; a record whose
+ * manual form differs passes that form (see `DocRecordBase.display`).
  */
 export function identity<K extends DocCategory>(
   cat: K,

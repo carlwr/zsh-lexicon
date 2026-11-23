@@ -314,9 +314,10 @@ describe("parens-agnostic flag resolvers", () => {
       ["(s::)", "s"],
       ["(j:\n:)", "j"],
       ["I:2:", "I"],
-      // documented forms of checked arguments
+      // manual headings of flags whose arguments zsh checks
       ["g:opts:", "g"],
       ["(_:flags:)", "_"],
+      // an empty argument, which zsh accepts
       ["(Z::)", "Z"],
       // repeated as documented
       ["(qq)", "q"],
