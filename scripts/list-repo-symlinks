@@ -9,7 +9,8 @@ formHelp='"[<status>]  <file> -> <target (rel.)>"; "dir/f -> g" is a link pointi
 help="
 List/check all symlinks in the working copy.
 
-Ignore .gitignore-ed paths.
+Ignore .gitignore-ed paths. A broken link into a .gitignore-ed path is absent,
+not broken: it targets optional local-only content.
 
 USAGE:
   $me [--quiet|-q]
@@ -21,7 +22,7 @@ OPTIONS:
     if no broken symlinks, exit with success
 
   (default)
-    print a message for each symlink, including ok/broken status
+    print a message for each symlink, including ok/absent/broken status
     always exit with success
 
 OUTPUT:
@@ -32,20 +33,31 @@ list-nonignored-files() git ls-files --cached --others --exclude-standard
 unresolved-link-text () zstat -L +link $1   # if not a link, exit 1 + error msg
 is-resolving-link    () [[ -L $1 && -e $1 ]]
 
+# `:a` resolves `..` lexically, so the target need not exist; a path outside
+# the repo makes git err: not ignored
+is-ignored-target() {
+  local p=$2
+  [[ $p = /* ]] || p=${1:h}/$p
+  git check-ignore -q -- ${p:a} 2>/dev/null
+}
+
 handle-link() {
   local link=$1
   local target=$(unresolved-link-text $link)
   local text="$link -> $target"
 
-  integer broken=0
-  is-resolving-link $link || broken=1
+  local state=ok
+  is-resolving-link $link || {
+    is-ignored-target $link $target && state=absent || state=broken
+  }
 
-  case $broken,$quiet in
-       (0,0) print "[  ok  ]  $text"
-    ;; (1,0) print "[BROKEN]  $text"
-    ;; (1,1) print "[ERROR ]  $text (broken symlink)" && exit 1
-    ;; (0,1) :
-    ;; ( * ) print 'internal error' && exit 1
+  case $state,$quiet in
+       (ok,0    ) print "[  ok  ]  $text"
+    ;; (absent,0) print "[absent]  $text"
+    ;; (broken,0) print "[BROKEN]  $text"
+    ;; (broken,1) print "[ERROR ]  $text (broken symlink)" && exit 1
+    ;; (*,1     ) :
+    ;; (*       ) print 'internal error' && exit 1
     ;;
   esac
 }
