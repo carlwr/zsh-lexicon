@@ -51,7 +51,8 @@ Ids round-trip: a returned `id` fed back as `key` with its `category` returns ex
 
 A `category` miss lists the walk's hits as entries — category, id, display; no body.
 
-- a scoped miss is ambiguous — undocumented, or documented elsewhere; the walk tells which, at no extra call
+- a scoped miss is ambiguous — the key may match elsewhere; the walk says where, at no extra call
+- no list means the unscoped walk finds nothing too, not "undocumented": the walk declines some scoped hits (bare history modifiers)
 - a structured fact, not advice — the shape of `zsh_mentions`' `alsoSearched`
 - `matches` stays scoped: an empty one still means "not in this category"
 - rejected: falling back into `matches` — silent widening; a membership check (`echo` as an `option`) would read a hit

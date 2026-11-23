@@ -33,7 +33,8 @@ impl<M: Serialize> Envelope<M> {
     }
 }
 
-/// `{category, id, display, subKind?, score?}` entry for `list`/`search`.
+/// A record's identity as a bodiless entry: `{category, id, display,
+/// subKind?, score?}`.
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry<'lex> {

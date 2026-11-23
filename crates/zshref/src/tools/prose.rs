@@ -112,7 +112,7 @@ pub fn docs(index: &Index) -> Prose {
                   matches[]          matched records
                   matchesReturned    returned match count
                   matchesTotal       total match count
-                  otherCategories[]  other categories' records for `key` (on a `category` miss)
+                  otherCategories[]  on a `category` miss: what `key` matches without `category` (no body)
 
                   Each matches[] element — always:
                     category           doc category
@@ -294,7 +294,7 @@ pub fn docs_category(index: &Index) -> Prose {
         body![
             "restrict to one doc category",
             "With a category set, at most one match is returned.",
-            "On a miss, `otherCategories` lists where else `key` resolves (no body).",
+            "On a miss, `otherCategories` lists what `key` finds without `category` (no body).",
             "If omitted, all categories are tried in the order given below, yielding at most one match per category.",
             t.only(Target::Terminal, SEE_CATEGORIES),
             t.only(Target::Json, "Valid values:"),

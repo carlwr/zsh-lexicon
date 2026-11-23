@@ -2,9 +2,10 @@
 //!
 //! Without `category`, the resolver walk answers: one match per admitting
 //! category, in its order. With `category`, a miss the walk answers lists
-//! the walk's hits in `otherCategories` — entries, not matches. Feedback
-//! (e.g. `NO_`-stripping → `input-negated`) is forwarded from the
-//! per-category resolver.
+//! the walk's hits in `otherCategories` — entries, not matches: no body, no
+//! feedback; the key scoped to an entry's category returns both. A match
+//! forwards the per-category resolver's feedback (e.g. `NO_`-stripping →
+//! `input-negated`).
 
 use crate::lexicon::{DocCategory, Lexicon};
 use crate::resolver::{ResolvedHit, ResolverFeedback, resolve_all, resolve_in};
