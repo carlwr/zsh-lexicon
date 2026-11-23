@@ -320,7 +320,7 @@ pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Resu
     let matches = match cmd.try_get_matches_from_mut(std::env::args_os()) {
         Ok(m) => m,
         Err(err) => {
-            let hint = positional_hint(&err, tool_set);
+            let hint = positional_hint(&err, &cmd, tool_set);
             let code = output::handle_clap_error(err);
             if let Some(hint) = hint {
                 eprintln!("\nhint: {hint}");
@@ -385,34 +385,121 @@ pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Resu
     }
 }
 
-/// `zshref docs typeset`: a value given positionally, to a tool whose
-/// required field is unset. None for a value needing more than `'…'`.
-fn positional_hint(err: &clap::Error, tool_set: &ToolSet) -> Option<String> {
+/// `zshref docs typeset`: values given positionally, to a tool with a
+/// required field — the command with them passed as that field, if it then
+/// parses. None for an argument needing more than `'…'`, or for several
+/// values to a field that takes one: no one of them is the likely key.
+fn positional_hint(err: &clap::Error, cmd: &Command, tool_set: &ToolSet) -> Option<String> {
+    let mut stray = stray_value(err)?;
+    let argv: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|a| a.into_string().ok())
+        .collect::<Option<_>>()?;
+    if argv.iter().any(|a| a.contains('\'')) {
+        return None;
+    }
+    let sub = argv.iter().position(|a| tool_set.by_stem(a).is_some())?;
+    let field = tool_set
+        .by_stem(&argv[sub])?
+        .fields
+        .iter()
+        .find(|f| f.required)?;
+    let flag = format!("--{}", field.key);
+    // Positions of the strays so far; each round moves one more into the field.
+    let mut strays: Vec<usize> = Vec::new();
+    loop {
+        let pos = stray_position(cmd, &argv, sub, &strays, &stray)?;
+        strays.push(pos);
+        strays.sort_unstable();
+        let args = with_strays_as(&argv, &strays, &flag);
+        let parsed = cmd.clone().try_get_matches_from(
+            std::iter::once(help::BIN).chain(args.iter().map(|(a, _)| a.as_str())),
+        );
+        match parsed {
+            Ok(_) => {
+                let words: Vec<String> = args
+                    .iter()
+                    .map(|(a, stray)| shell_word(a, *stray))
+                    .collect();
+                let how = if strays.len() == 1 {
+                    "pass it as an option"
+                } else {
+                    "pass them as options"
+                };
+                return Some(format!("{how}: zshref {}", words.join(" ")));
+            }
+            Err(_) if !matches!(field.shape, Shape::Texts) => return None,
+            Err(e) => stray = stray_value(&e)?,
+        }
+    }
+}
+
+/// Where `stray` sits in `argv`: the first unmoved occurrence after `sub`
+/// that clap rejects when parsing stops there — an earlier one may be an
+/// option's value (`--text foo --pretty foo`).
+fn stray_position(
+    cmd: &Command,
+    argv: &[String],
+    sub: usize,
+    strays: &[usize],
+    stray: &str,
+) -> Option<usize> {
+    (sub + 1..argv.len()).find(|&i| {
+        if argv[i] != stray || strays.contains(&i) {
+            return false;
+        }
+        let prefix = (0..=i)
+            .filter(|j| !strays.contains(j) && argv[*j] != "--")
+            .map(|j| argv[j].as_str());
+        let parsed = cmd
+            .clone()
+            .try_get_matches_from(std::iter::once(help::BIN).chain(prefix));
+        parsed.err().as_ref().and_then(stray_value).as_deref() == Some(stray)
+    })
+}
+
+/// An argument clap found no place for that reads as a value: plain, `-`,
+/// or one `-X` (`-J`, an option letter); a longer `-…` reads as a mistyped
+/// option.
+fn stray_value(err: &clap::Error) -> Option<String> {
     if err.kind() != ErrorKind::UnknownArgument {
         return None;
     }
     let Some(ContextValue::String(arg)) = err.get(ContextKind::InvalidArg) else {
         return None;
     };
-    if arg.starts_with('-') || arg.contains('\'') {
-        return None;
-    }
-    let argv: Vec<String> = std::env::args_os()
-        .skip(1)
-        .filter_map(|a| a.into_string().ok())
-        .collect();
-    let tool = argv.iter().find_map(|a| tool_set.by_stem(a))?;
-    let flag = format!("--{}", tool.fields.iter().find(|f| f.required)?.key);
-    if argv
+    (!arg.starts_with('-') || arg.chars().count() <= 2).then(|| arg.clone())
+}
+
+/// `argv` without the strays and any `--`, then each stray as a `flag`
+/// option. Each argument is paired with whether it is a stray.
+fn with_strays_as(argv: &[String], strays: &[usize], flag: &str) -> Vec<(String, bool)> {
+    let mut args: Vec<(String, bool)> = argv
         .iter()
-        .any(|a| a == &flag || a.starts_with(&format!("{flag}=")))
-    {
-        return None;
+        .enumerate()
+        .filter(|(i, a)| !strays.contains(i) && a.as_str() != "--")
+        .map(|(_, a)| (a.clone(), false))
+        .collect();
+    for &i in strays {
+        args.extend([(flag.to_owned(), false), (argv[i].clone(), true)]);
     }
-    Some(format!(
-        "pass it as an option: zshref {} {flag} '{arg}'",
-        tool.name
-    ))
+    args
+}
+
+/// `arg` as a zsh word: plain where zsh reads it literally (a leading `=`
+/// expands to a command path), else in `'…'`; a stray always quoted.
+fn shell_word(arg: &str, stray: bool) -> String {
+    let plain = !stray
+        && !arg.is_empty()
+        && !arg.starts_with('=')
+        && arg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "_@%+:,./=-".contains(c));
+    if plain {
+        arg.to_string()
+    } else {
+        format!("'{arg}'")
+    }
 }
 
 fn render_help(mut cmd: Command, subcommand: Option<&str>) -> i32 {
