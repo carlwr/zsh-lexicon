@@ -55,14 +55,14 @@ const RESOLUTION: &str = indoc! {"
     Resolvers normalize input forms to canonical records (per-category, rule-based):
 
       INPUT:            RESOLVED:
-                        category  id
-      ----------        --------  --------
-      ALIASES           option    aliases
-      NO_ALIASES        option    aliases  (input-negated)
-      -J                option    autocd
-      +J                option    autocd   (input-negated)
-      %number           job_spec  %number
-      %1                job_spec  %number
+                        category       id
+      ----------        -------------  --------
+      ALIASES           option         aliases
+      NO_ALIASES        option         aliases  (input-negated)
+      -J                option         autocd
+      %number           job_spec       %number
+      %1                job_spec       %number
+      %2~               prompt_escape  %~
 "};
 
 /// One line per category in resolver order, labelled from `index.json`.

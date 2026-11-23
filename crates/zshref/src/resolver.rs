@@ -82,6 +82,7 @@ pub fn resolve_in<'lex>(
         "subscript_flag" | "param_expn_flag" | "glob_flag" | "glob_qualifier" => {
             resolve_parens_agnostic_flag(lexicon, cat, raw)
         }
+        "prompt_escape" => resolve_prompt_escape(lexicon, cat, raw),
         "job_spec" => resolve_job_spec(lexicon, cat, raw),
         "special_function" => resolve_special_function(lexicon, cat, raw),
         "special_param" => resolve_special_param(lexicon, cat, raw),
@@ -154,6 +155,150 @@ fn direct_lookup<'lex>(
         return None;
     }
     find_by_id(lexicon, cat, trimmed, None)
+}
+
+/// One prompt escape with its arguments, as zsh's `putpromptchar` reads it:
+/// a numeric prefix `%[-][N]`, then a one-char escape (`%2v` → `%v`), a
+/// braced argument (`%F{red}`, `%D{…}`), `%{…%}`, a conditional or a
+/// truncation. The whole token must be one escape. Mirrors
+/// `resolvePromptEscape`.
+fn resolve_prompt_escape<'lex>(
+    lexicon: &'lex Lexicon,
+    cat: DocCategory,
+    raw: &str,
+) -> Option<ResolvedHit<'lex>> {
+    find_by_id(lexicon, cat, &prompt_escape_key(raw.trim())?, None)
+}
+
+fn prompt_escape_key(t: &str) -> Option<String> {
+    let b = t.as_bytes();
+    if b.first() != Some(&b'%') {
+        return None;
+    }
+    let i = prompt_prefix_end(b, 0);
+    let x = t.get(i..)?.chars().next()?;
+    let arg = &t[i + x.len_utf8()..];
+    if arg.is_empty() {
+        return Some(format!("%{x}"));
+    }
+    match x {
+        'F' | 'K' => arg
+            .strip_prefix('{')
+            .and_then(|a| a.strip_suffix('}'))
+            .is_some_and(|c| !c.contains('}'))
+            .then(|| format!("%{x}")),
+        'D' => arg
+            .strip_prefix('{')
+            .is_some_and(|a| term_is_last(a, b'}'))
+            .then(|| "%D{string}".into()),
+        '{' => brace_closes_at_end(b, i + 1).then(|| "%{...%}".into()),
+        '(' => (prompt_cond_end(b, i) == Some(b.len())).then(|| "%(x.true-text.false-text)".into()),
+        '<' | '>' => term_is_last(arg, x as u8).then(|| format!("%{x}string{x}")),
+        '[' => trunc_bracket(arg).then(|| "%[xstring]".into()),
+        _ => None,
+    }
+}
+
+/// Index past the `%[-][N]` prefix of the escape whose `%` is at `i`.
+fn prompt_prefix_end(b: &[u8], i: usize) -> usize {
+    let mut j = i + 1;
+    if b.get(j) == Some(&b'-') {
+        j += 1;
+    }
+    while b.get(j).is_some_and(u8::is_ascii_digit) {
+        j += 1;
+    }
+    j
+}
+
+/// Whether `s`'s first `term` not escaped by `\` is its last byte.
+fn term_is_last(s: &str, term: u8) -> bool {
+    let b = s.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'\\' && i + 1 < b.len() {
+            i += 2;
+        } else if b[i] == term {
+            return i == b.len() - 1;
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
+/// Whether the `%{` before `from` closes, nesting counted, at the end.
+fn brace_closes_at_end(b: &[u8], from: usize) -> bool {
+    let mut depth = 1;
+    let mut i = from;
+    while i < b.len() {
+        if b[i] != b'%' {
+            i += 1;
+            continue;
+        }
+        let j = prompt_prefix_end(b, i);
+        match b.get(j) {
+            Some(b'{') => depth += 1,
+            Some(b'}') => {
+                depth -= 1;
+                if depth == 0 {
+                    return j == b.len() - 1;
+                }
+            }
+            _ => {}
+        }
+        i = j + 1;
+    }
+    false
+}
+
+/// `%[N<str]`'s part after `[`: `N`, the side, `str`, the `]`.
+fn trunc_bracket(arg: &str) -> bool {
+    let rest = arg.trim_start_matches(|c: char| c.is_ascii_digit());
+    rest.strip_prefix('<')
+        .or_else(|| rest.strip_prefix('>'))
+        .is_some_and(|s| term_is_last(s, b']'))
+}
+
+/// The tests `%(x…)` documents (`prompt.c` reads any char, testing false).
+const PROMPT_TESTS: &[u8] = b"!#?_C/c.~DdegjLlSTtvVw";
+
+/// Index past the conditional whose `(` is at `i`: `N`, the test, an ASCII
+/// separator, the true text up to it, the false text up to `)`.
+fn prompt_cond_end(b: &[u8], i: usize) -> Option<usize> {
+    let mut j = i + 1;
+    while b.get(j).is_some_and(u8::is_ascii_digit) {
+        j += 1;
+    }
+    let test = *b.get(j)?;
+    let sep = *b.get(j + 1)?;
+    if !PROMPT_TESTS.contains(&test) || !sep.is_ascii() {
+        return None;
+    }
+    let t1 = prompt_text_end(b, j + 2, sep)?;
+    Some(prompt_text_end(b, t1 + 1, b')')? + 1)
+}
+
+/// Index of the `end` closing the prompt text from `i`. `end` wins over an
+/// escape, as in zsh; an escape is one char after its prefix, or a nested
+/// conditional.
+fn prompt_text_end(b: &[u8], mut i: usize, end: u8) -> Option<usize> {
+    while i < b.len() {
+        if b[i] == end {
+            return Some(i);
+        }
+        if b[i] != b'%' {
+            i += 1;
+            continue;
+        }
+        let j = prompt_prefix_end(b, i);
+        i = if b.get(j) == Some(&b'(') {
+            prompt_cond_end(b, j)?
+        } else {
+            j + 1
+        };
+    }
+    None
 }
 
 fn resolve_job_spec<'lex>(

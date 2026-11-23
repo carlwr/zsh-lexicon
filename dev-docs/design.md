@@ -179,6 +179,7 @@ raw→documented genuinely differs by category:
 - `option` — lexicon-aware negation.
 - `redirection` — composite-token decomposition.
 - `job_spec`, `special_function` — template + compositional fallback matching.
+- `prompt_escape` — one escape and its arguments, read as zsh reads them (`%2v` → `%v`).
 - Most others — trivial lookup.
 
 Per-category resolver table:

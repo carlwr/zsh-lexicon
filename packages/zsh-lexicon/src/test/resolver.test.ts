@@ -379,6 +379,50 @@ describe("resolveJobSpec", () => {
   )
 })
 
+describe("resolvePromptEscape", () => {
+  const pe = cases("prompt_escape")
+  const COND = "%(x.true-text.false-text)"
+  test.each([
+    // numeric prefix
+    ["%2v", "%v"],
+    ["%-1~", "%~"],
+    ["%-v", "%v"],
+    ["%2%", "%%"],
+    ["%3)", "%)"],
+    ["%2F", "%F"],
+    // braced arguments
+    ["%F{red}", "%F"],
+    ["%K{}", "%K"],
+    ["%D{%H\\}x}", "%D{string}"],
+    ["%{%{x%}%}", "%{...%}"],
+    ["%3{x%}", "%{...%}"],
+    // conditionals: any separator, escapes and nesting in the branches
+    ["%(?..err)", COND],
+    ["%1(2V.y.n)", COND],
+    ["%-1(l.a.b)", COND],
+    ["%(?.a.b%))", COND],
+    ["%(?.%F{red}x%f.%(1j.j.n))", COND],
+    // truncation
+    ["%<<", "%<string<"],
+    ["%-0<<", "%<string<"],
+    ["%5>..>", "%>string>"],
+    ["%[5<..]", "%[xstring]"],
+    ["%5[<..]", "%[xstring]"],
+  ])("%s -> %s", pe.hit)
+
+  test.each([
+    // a job, not an escape
+    ...["%12", "%", "%-", "%bash", "%?foo"],
+    // unclosed
+    ...["%F{red", "%{", "%(?.", "%(?.a)", "%D{", "%<a", "%[<a"],
+    // chains and trailing text
+    ...["%~%#", "%F{a}b", "%D{a}%D{b}", "%{a%}%{b%}", "%(?.a.b)%(1j.x.y)"],
+    "%10<...<%~%<<",
+    // a sign after `(`, an undocumented test, side
+    ...["%(-1V.y.n)", "%(sleep 10)", "%[5x..]"],
+  ])("%s -> undefined", pe.miss)
+})
+
 describe("resolveSpecialFunction", () => {
   const fn = cases("special_function")
   test.each([
@@ -613,6 +657,7 @@ describe("resolveAll (category walk)", () => {
     ["TRAPHUP", "special_function", "option"],
     ["precmd_functions", "special_function", "option"],
     ["%n", "prompt_escape", "job_spec"],
+    ["%2v", "prompt_escape", "job_spec"],
   ])("%s -> %s before %s", (raw, winner, loser) => {
     const cats = categoriesOf(raw)
     const w = cats.indexOf(winner)

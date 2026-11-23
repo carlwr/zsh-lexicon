@@ -492,6 +492,145 @@ function jobSpecKey(t: string): string | undefined {
 }
 
 /**
+ * Prompt-escape resolver: one escape with its arguments, as zsh's
+ * `putpromptchar` (`prompt.c`) reads it, names its record. Every escape
+ * takes a numeric prefix `%[-][N]`:
+ *
+ * - `%2v`, `%-1~`: `%v`, `%~`
+ * - `%F{red}`, `%K{…}`: `%F`, `%K`; `%D{…}`, `\` escaping `}`: `%D{string}`
+ * - `%{…%}`, nesting counted: `%{...%}`
+ * - `%(x.true.false)`, a documented test `x`, any separator, branches read
+ *   as zsh reads them: `%(x.true-text.false-text)`
+ * - `%N<str<`, `%N>str>`, `%[N<str]`, `\` escaping the terminator: the
+ *   truncation records
+ *
+ * The whole token must be one escape: a chain (`%~%#`) misses; `%12` is a
+ * job, not an escape.
+ */
+function resolvePromptEscape(
+  lexicon: Lexicon,
+  raw: string,
+): ResolvedHit<"prompt_escape"> | undefined {
+  return resolveByKey(lexicon, "prompt_escape", raw, promptEscapeKey)
+}
+
+function promptEscapeKey(t: string): string | undefined {
+  if (!t.startsWith("%")) return undefined
+  const i = promptPrefixEnd(t, 0)
+  const x = t[i]
+  if (x === undefined) return undefined
+  const arg = t.slice(i + 1)
+  if (arg === "") return `%${x}`
+  switch (x) {
+    case "F":
+    case "K":
+      return /^\{[^}]*\}$/.test(arg) ? `%${x}` : undefined
+    case "D":
+      return arg.startsWith("{") && termIsLast(arg.slice(1), "}")
+        ? "%D{string}"
+        : undefined
+    case "{":
+      return braceClosesAtEnd(t, i + 1) ? "%{...%}" : undefined
+    case "(":
+      return promptCondEnd(t, i) === t.length
+        ? "%(x.true-text.false-text)"
+        : undefined
+    case "<":
+    case ">":
+      return termIsLast(arg, x) ? `%${x}string${x}` : undefined
+    case "[":
+      return truncBracket(arg) ? "%[xstring]" : undefined
+    default:
+      return undefined
+  }
+}
+
+const isDigit = (c: string | undefined): boolean =>
+  c !== undefined && c >= "0" && c <= "9"
+
+/** Index past the `%[-][N]` prefix of the escape whose `%` is at `i`. */
+function promptPrefixEnd(t: string, i: number): number {
+  let j = i + 1
+  if (t[j] === "-") j++
+  while (isDigit(t[j])) j++
+  return j
+}
+
+/** Whether `s`'s first `term` not escaped by `\` is its last char. */
+function termIsLast(s: string, term: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "\\" && i + 1 < s.length) i++
+    else if (s[i] === term) return i === s.length - 1
+  }
+  return false
+}
+
+/** Whether the `%{` before `from` closes, nesting counted, at the end. */
+function braceClosesAtEnd(t: string, from: number): boolean {
+  let depth = 1
+  for (let i = from; i < t.length; ) {
+    if (t[i] !== "%") {
+      i++
+      continue
+    }
+    const j = promptPrefixEnd(t, i)
+    if (t[j] === "{") depth++
+    else if (t[j] === "}" && --depth === 0) return j === t.length - 1
+    i = j + 1
+  }
+  return false
+}
+
+/** `%[N<str]`'s part after `[`: `N`, the side, `str`, the `]`. */
+function truncBracket(arg: string): boolean {
+  let i = 0
+  while (isDigit(arg[i])) i++
+  return (arg[i] === "<" || arg[i] === ">") && termIsLast(arg.slice(i + 1), "]")
+}
+
+// The tests `%(x…)` documents (`prompt.c` reads any char, testing false).
+const PROMPT_TESTS: ReadonlySet<string> = new Set("!#?_C/c.~DdegjLlSTtvVw")
+
+/**
+ * Index past the conditional whose `(` is at `i`: `N`, the test, an ASCII
+ * separator, the true text up to it, the false text up to `)`.
+ */
+function promptCondEnd(t: string, i: number): number | undefined {
+  let j = i + 1
+  while (isDigit(t[j])) j++
+  const test = t[j]
+  const sep = t[j + 1]
+  if (test === undefined || !PROMPT_TESTS.has(test)) return undefined
+  if (sep === undefined || sep > "\x7f") return undefined
+  const t1 = promptTextEnd(t, j + 2, sep)
+  const t2 = t1 === undefined ? undefined : promptTextEnd(t, t1 + 1, ")")
+  return t2 === undefined ? undefined : t2 + 1
+}
+
+/**
+ * Index of the `end` closing the prompt text from `i`. `end` wins over an
+ * escape, as in zsh; an escape is one char after its prefix, or a nested
+ * conditional.
+ */
+function promptTextEnd(t: string, i: number, end: string): number | undefined {
+  while (i < t.length) {
+    if (t[i] === end) return i
+    if (t[i] !== "%") {
+      i++
+      continue
+    }
+    const j = promptPrefixEnd(t, i)
+    if (t[j] !== "(") i = j + 1
+    else {
+      const k = promptCondEnd(t, j)
+      if (k === undefined) return undefined
+      i = k
+    }
+  }
+  return undefined
+}
+
+/**
  * Special-function resolver. Literal first for hook names and literal TRAP*
  * names. Two compositional fallbacks for the patterns zsh exposes:
  *
@@ -603,6 +742,7 @@ const resolverOverrides: { readonly [K in DocCategory]?: Resolver<K> } = {
   history_expn: resolveHistory,
   glob_flag: parensAgnosticFlagResolver("glob_flag", globFlagArgKey),
   glob_qualifier: parensAgnosticFlagResolver("glob_qualifier"),
+  prompt_escape: resolvePromptEscape,
   job_spec: resolveJobSpec,
   special_function: resolveSpecialFunction,
 }
