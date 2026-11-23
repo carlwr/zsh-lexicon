@@ -1,9 +1,0 @@
-# Python throughout, incl. extension-less scripts
-[*]
-indent_size = 4
-# code reads in an 80-column editor without soft wraps
-max_line_length = 80
-
-[*.md]
-indent_size = 2
-max_line_length = off

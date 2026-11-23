@@ -1,2 +1,0 @@
-Shell: `0 hello`
-MCP echo: `hi`
