@@ -1,4 +1,5 @@
-//! CLI-facing category validation and `--help` placement.
+//! CLI-facing category validation, `--help` placement, and the scoped
+//! `docs` miss pointer (`otherCategories`).
 
 mod common;
 
@@ -127,6 +128,23 @@ fn root_position_category_forwards_to_subcommand() {
         v["matches"][0]["category"], "conditional_op",
         "sub-position --category must override root-position:\n{out}"
     );
+}
+
+#[test]
+fn scoped_docs_miss_conforms_with_other_categories() {
+    // `run_json` validates against `outputSchema`; `history_expn` entries
+    // carry `subKind`, `builtin` ones do not.
+    let cases = [
+        ("--key=:h", "--category=param_expn", "history_expn", "h"),
+        ("--key=echo", "--category=option", "builtin", "echo"),
+    ];
+    for (key, cat, want_cat, want_id) in cases {
+        let v = common::run_json(&["docs", key, cat]);
+        let others = v["otherCategories"].as_array().expect("otherCategories");
+        assert_eq!(others[0]["category"], want_cat, "{key} {cat}");
+        assert_eq!(others[0]["id"], want_id, "{key} {cat}");
+        assert!(others[0].get("mdBody").is_none(), "{key} {cat}");
+    }
 }
 
 #[test]

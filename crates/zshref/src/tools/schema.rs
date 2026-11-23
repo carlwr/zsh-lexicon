@@ -155,25 +155,31 @@ pub struct MatchShape {
 
 /// Envelope schema; `matches.items` is the per-category `oneOf`.
 pub fn output_schema(shape: &MatchShape, lexicon: &Lexicon) -> Value {
-    let sub_kinds = sub_kind_enums(lexicon);
-    let has_sub_kind = |cat: DocCategory| sub_kinds.iter().any(|(c, _)| *c == cat);
-    let branches: Vec<Value> = DOC_CATEGORIES
-        .iter()
-        .map(|&cat| match_schema(cat, has_sub_kind(cat), shape))
-        .collect();
     let total: usize = lexicon.categories.iter().map(|c| c.records.len()).sum();
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "additionalProperties": false,
         "required": ENVELOPE_KEYS,
-        "$defs": defs(shape, &sub_kinds),
+        "$defs": defs(shape, &sub_kind_enums(lexicon)),
         "properties": {
-            "matches": { "type": "array", "items": { "oneOf": branches } },
+            "matches": { "type": "array", "items": match_items(shape, lexicon) },
             "matchesReturned": { "type": "integer", "minimum": 0, "maximum": total },
             "matchesTotal": { "type": "integer", "minimum": 0 },
         },
     })
+}
+
+/// `matches.items`: the per-category `oneOf` over match branches. Under the
+/// default shape its `$ref`s are to `$defs` every output schema has.
+pub fn match_items(shape: &MatchShape, lexicon: &Lexicon) -> Value {
+    let sub_kinds = sub_kind_enums(lexicon);
+    let has_sub_kind = |cat: DocCategory| sub_kinds.iter().any(|(c, _)| *c == cat);
+    let branches: Vec<Value> = DOC_CATEGORIES
+        .iter()
+        .map(|&cat| match_schema(cat, has_sub_kind(cat), shape))
+        .collect();
+    json!({ "oneOf": branches })
 }
 
 /// One `oneOf` branch: closed shape with `category` pinned by `const`.

@@ -47,6 +47,15 @@ MCP throughput trails `zshref batch` — a benchmark once showed roughly 3–10�
 
 Ids round-trip: a returned `id` fed back as `key` with its `category` returns exactly that record (`tests/cli_invariants.rs`); unscoped, the resolver walk may decline it (history word designators, modifiers).
 
+## `zsh_docs`: `otherCategories` on a scoped miss
+
+A `category` miss lists the walk's hits as entries — category, id, display; no body.
+
+- a scoped miss is ambiguous — undocumented, or documented elsewhere; the walk tells which, at no extra call
+- a structured fact, not advice — the shape of `zsh_mentions`' `alsoSearched`
+- `matches` stays scoped: an empty one still means "not in this category"
+- rejected: falling back into `matches` — silent widening; a membership check (`echo` as an `option`) would read a hit
+
 ## Fuzzy search rationale
 
 `zsh_search` walks four tiers — exact → resolver → prefix → fuzzy.
