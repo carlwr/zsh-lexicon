@@ -268,9 +268,9 @@ describe("parens-agnostic flag resolvers", () => {
         )
   })
 
-  // Arguments as zsh delimits them: `:` bare; inside parens any ASCII
-  // punctuation, a bracket closing with its partner; one group per argument
-  // at most.
+  // Arguments as zsh delimits them: `:` bare; inside parens any visible
+  // ASCII, a bracket closing with its partner; one group per argument at
+  // most; the enclosing `${…}` or `[…]` left balanced.
   describe("subscript_flag", () => {
     const sub = cases("subscript_flag")
     test.each([
@@ -279,6 +279,9 @@ describe("parens-agnostic flag resolvers", () => {
       ["(n:2:)", "n"],
       ["n:2:", "n"],
       ["(b[3])", "b"],
+      ["(s[x])", "s"],
+      // `}` closes no `$a[…]`
+      ["(s}x})", "s"],
     ])("%s -> %s", sub.hit)
     test.each([
       ...["Z", "(Z)", "()", "(", ")", ""],
@@ -288,6 +291,8 @@ describe("parens-agnostic flag resolvers", () => {
       ...["n[2]", "s/a/"],
       // whitespace inside the parens
       "( e )",
+      // an unbalanced `]` closes the `[…]`
+      ...["(s]x])", "(s:]:)"],
     ])("%s -> undefined", sub.miss)
   })
 
@@ -300,6 +305,10 @@ describe("parens-agnostic flag resolvers", () => {
       ["(j(,))", "j"],
       ["(j[,])", "j"],
       ["(j<,>)", "j"],
+      ["(jx,x)", "j"],
+      ["(j1,1)", "j"],
+      ["(jj,j)", "j"],
+      ["(j:{}:)", "j"],
       ["(Z+C+)", "Z"],
       ["(l.7..0..+.)", "l"],
       ["(s::)", "s"],
@@ -328,8 +337,10 @@ describe("parens-agnostic flag resolvers", () => {
       ...["j:,", "(l.7.:0:)", "(j:a::b:)", "(j:,:x)"],
       // combined flags
       "(ps:\\n:)",
-      // not punctuation, `}`, bare non-`:`
-      ...["(jx,x)", "(j ,)", "(j},})", "s/a/", "lala"],
+      // a space delimiter, bare non-`:`
+      ...["(j ,)", "s/a/", "lala"],
+      // an unbalanced brace closes or opens the `${…}`
+      ...["(j},})", "(j:}:)", "(j{{})"],
       // arguments zsh rejects
       ...["(g:wheel:)", "(Z+x+)", "(_:x:)"],
       // repeated beyond the documented counts, mixed, or bare

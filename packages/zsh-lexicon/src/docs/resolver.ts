@@ -318,8 +318,29 @@ function tryFlagKey<K extends FlagCategory>(
   const ok =
     args !== undefined &&
     args.length <= arity &&
-    (check === undefined || args.every(a => check.test(a)))
+    (check === undefined || args.every(a => check.test(a))) &&
+    balancedInEnclosing(cat, key)
   return ok ? hit : undefined
+}
+
+// The construct a flag sits in — `${…}`, `[…]` — closes at its first
+// unbalanced closer: `(j{,})` lexes, `(j},})` and `(j:}:)` do not.
+const ENCLOSING_PAIR: {
+  readonly [K in FlagCategory]?: readonly [string, string]
+} = {
+  param_expn_flag: ["{", "}"],
+  subscript_flag: ["[", "]"],
+}
+
+function balancedInEnclosing(cat: FlagCategory, key: string): boolean {
+  const pair = ENCLOSING_PAIR[cat]
+  if (pair === undefined) return true
+  let depth = 0
+  for (const c of key) {
+    if (c === pair[0]) depth++
+    else if (c === pair[1] && --depth < 0) return false
+  }
+  return depth === 0
 }
 
 // Arguments zsh checks (`subst.c`): the letters `g` and `Z` take; `_` takes
@@ -339,13 +360,14 @@ const CLOSING: Readonly<Record<string, string>> = {
   "<": ">",
 }
 
-// ASCII punctuation, but `}`: it would close the `${…}`.
-const PAREN_ARG_DELIM_RE = /^[\x21-\x2f\x3a-\x40\x5b-\x60{|~]$/
+// zsh takes any character; resolved: visible ASCII.
+const PAREN_ARG_DELIM_RE = /^[!-~]$/
 
 /**
  * A flag's arguments, each delimited as `get_strarg` reads one, all opened
- * by the first one's delimiter: `:` bare, any `PAREN_ARG_DELIM_RE` char
- * inside parens. `undefined` unless they span `rest` exactly.
+ * by the first one's delimiter: inside parens any `PAREN_ARG_DELIM_RE` char;
+ * bare `:` only, else `lala` would read as `l` with an argument. `undefined`
+ * unless they span `rest` exactly.
  */
 function flagArgs(
   rest: string,

@@ -691,8 +691,33 @@ fn try_flag_key<'lex>(
         return Some(h);
     }
     let args = flag_args(&key[letter..], in_parens)?;
-    let ok = args.len() <= arity && args.iter().all(|a| flag_arg_ok(cat, h.id, a));
+    let ok = args.len() <= arity
+        && args.iter().all(|a| flag_arg_ok(cat, h.id, a))
+        && balanced_in_enclosing(cat, key);
     ok.then_some(h)
+}
+
+/// The construct a flag sits in — `${…}`, `[…]` — closes at its first
+/// unbalanced closer: `(j{,})` lexes, `(j},})` and `(j:}:)` do not.
+/// Mirrors `balancedInEnclosing`.
+fn balanced_in_enclosing(cat: DocCategory, key: &str) -> bool {
+    let (open, close) = match cat.as_str() {
+        "param_expn_flag" => ('{', '}'),
+        "subscript_flag" => ('[', ']'),
+        _ => return true,
+    };
+    let mut depth = 0usize;
+    for c in key.chars() {
+        if c == open {
+            depth += 1;
+        } else if c == close {
+            let Some(d) = depth.checked_sub(1) else {
+                return false;
+            };
+            depth = d;
+        }
+    }
+    depth == 0
 }
 
 /// Arguments zsh checks (`subst.c`): the letters `g` and `Z` take; `_`
@@ -710,13 +735,13 @@ fn flag_arg_ok(cat: DocCategory, id: &str, arg: &str) -> bool {
 /// A flag's arguments, each delimited as zsh's `get_strarg` reads one (an
 /// opening bracket closes with its partner, any other delimiter with
 /// itself; no nesting, no escapes), all opened by the first one's
-/// delimiter: `:` bare; inside parens, ASCII punctuation but `}`, which
-/// would close the `${…}`. `None` unless they span `rest` exactly. Mirrors
-/// `flagArgs`.
+/// delimiter: inside parens any visible ASCII (zsh takes any character);
+/// bare `:` only, else `lala` would read as `l` with an argument. `None`
+/// unless they span `rest` exactly. Mirrors `flagArgs`.
 fn flag_args(rest: &str, in_parens: bool) -> Option<Vec<&str>> {
     let open = rest.chars().next()?;
     let delim_ok = if in_parens {
-        open.is_ascii_punctuation() && open != '}'
+        open.is_ascii_graphic()
     } else {
         open == ':'
     };

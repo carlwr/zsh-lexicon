@@ -97,6 +97,11 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "I:2:",
     "n[2]",
     "s/a/",
+    // brackets the enclosing `[…]` must balance
+    "(s[x])",
+    "(s]x])",
+    "(s:]:)",
+    "(s}x})",
   ],
   param_expn_flag: [
     "@",
@@ -131,8 +136,14 @@ const pinnedInputs: { readonly [K in DocCategory]?: Inputs } = {
     "(ps:\\n:)",
     "(j:\n:)",
     "(jx,x)",
+    "(j1,1)",
+    "(jj,j)",
     "(j ,)",
+    // braces the enclosing `${…}` must balance
     "(j},})",
+    "(j:}:)",
+    "(j:{}:)",
+    "(j{{})",
     "s/a/",
     "lala",
     "(g:wheel:)",
