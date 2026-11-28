@@ -36,7 +36,7 @@ read:
 
 ## Symlinked files
 
-The `overview` script prints every symlink. Edits **must** reference the physical file (the link target), never the symlink.
+The `overview` script prints every non-ignored symlink. Edits **must** reference the physical file (the link target), never the symlink.
 
 ## Project state
 
