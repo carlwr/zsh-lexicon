@@ -22,7 +22,7 @@ One tag, `zshref-v<version>`, feeds every channel.
 - MCP Registry `io.github.carlwr/zshref-mcp` — lists `@carlwr/zshref-mcp`; entry staged by `npm/assemble.mjs`
   - not the crate: the server needs `--features mcp`, which an entry cannot say
 
-Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and `scripts/third-party-notices` — three languages, no practical single source; a target change touches all three, plus the platform list in `README.md`. macOS x64 stays while it costs nothing (cross-built on the arm64 runner; ~26 % of macOS Homebrew installs at the time of writing) and goes with its GitHub runner, expected around fall 2027. No musl: no request.
+Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and `scripts/third-party-notices` — three languages, no practical single source; a target change touches all three. macOS x64 stays while it costs nothing (cross-built on the arm64 runner; ~26 % of macOS Homebrew installs at the time of writing) and goes with its GitHub runner, expected around fall 2027. No musl: no request.
 
 ## Decisions
 
@@ -30,7 +30,7 @@ Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and 
 - _no postinstall download:_ npm 12 and pnpm 10 block dependency lifecycle scripts by default; the install would silently produce a launcher with nothing to launch.
 - _hand-rolled, not cargo-dist:_ its npm installer is the postinstall shape above, its npm publish is token-only, it owns the release workflow, and the project has one maintainer.
 - _launcher, not symlinked binaries:_ npm `bin` entries must be files inside the package; a JS stub per bin is the portable form. The launcher spawns exactly the bundled binary and forwards argv, stdio, environment, exit status and signals — nothing else; `scripts/npm-check` holds it to that.
-- _both packages own the `zshref-mcp` command:_ a global install of both collides; the READMEs say install one.
+- _both packages own the `zshref-mcp` command:_ a global install of both collides.
 - _Homebrew: a formula in the general tap, from the first stable release:_ `Formula/zshref.rb` in `carlwr/homebrew-tap`
   - `--features mcp`: both binaries
   - no `head`: `data/` is gitignored, so a clone builds only via the Node toolchain
@@ -66,4 +66,4 @@ gh attestation verify /tmp/rel/zshref-aarch64-apple-darwin.tar.gz --repo carlwr/
 # releases cut before the repo rename (up to zshref-v0.1.0-alpha.3): --repo carlwr/better-zsh
 ```
 
-Unpinned `cargo binstall zshref` and `cargo install zshref` fail while every version is a prerelease (`*` matches none); the README pins.
+Unpinned `cargo binstall zshref` and `cargo install zshref` fail while every version is a prerelease (`*` matches none).

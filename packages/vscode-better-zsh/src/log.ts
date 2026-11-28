@@ -6,6 +6,7 @@ const RECENT_MAX = 200
 let ch: vscode.LogOutputChannel | undefined
 const recent: string[] = []
 
+// Every level: metadata only — never file contents or the environment.
 function emit(level: "debug" | "info" | "warn") {
   return (msg: string) => {
     recent.push(`${level}: ${msg}`)

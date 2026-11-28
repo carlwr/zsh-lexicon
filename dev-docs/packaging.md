@@ -20,6 +20,7 @@ Invariants those headers don't carry:
 
 - Every publishable package needs its own release workflow; before tagging, walk `release-*.yml` against the publishable set and close gaps first.
 - The Node floor moves as one — sites and exemptions: `scripts/build/node-floor.test.mjs`.
+  - supported: every non-EOL Node.js release line; a line reaching EOL is dropped in a minor release
   - the floor, 22, is provisional — chosen loosely (oldest non-EOL line; VS Code 1.110 hosts 22; nothing needs 24); revisit before 1.0
 - A version bump updates every site the workflow's tag guard checks — the guard fails the release, it does not warn.
 - Tokenless publishing is granted registry-side, per package or publisher — e.g. npm publishing-access settings, crates.io trusted-publishing settings.

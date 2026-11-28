@@ -10,6 +10,9 @@ import {
   tokenTypes,
 } from "../manifest/semantic-tokens"
 
+// Refines the vendored TM grammar where zsh accuracy is worth it; replacing it
+// with a full zsh grammar (e.g. tree-sitter) is out of scope.
+
 // The TM grammar already paints these, and block-`{` vs word-`{` is hairy;
 // the analyzer may still emit them for other features.
 const FILTERED_RESERVED_WORDS: ReadonlySet<string> = new Set([

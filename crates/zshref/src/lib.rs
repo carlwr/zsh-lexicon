@@ -1,5 +1,5 @@
 //! `zshref` is a binary crate: the `zshref` CLI and, behind feature `mcp`,
-//! the `zshref-mcp` server; usage in the READMEs.
+//! the `zshref-mcp` server.
 //!
 //! The library target is internal: it lets the binaries and tests share code.
 //! Not a supported API; no semver guarantees. Its items are `doc(hidden)`.

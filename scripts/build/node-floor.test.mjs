@@ -1,11 +1,12 @@
 // The Node floor is one decision spelled in files that cannot reference each
-// other — manifests, the CI action, user-facing prose — so only a test keeps
-// them on one major. It pins agreement, not a value: moving the floor means
-// moving every site below at once.
+// other — manifests, the CI action — so only a test keeps them on one major.
+// It pins agreement, not a value: moving the floor means moving every site
+// below at once.
 //
 // Deliberately not sites:
 // - the TS `target`/`lib`: a syntax level, not a runtime floor
 // - the crate's npm launcher `engines`: generated, with a floor of its own
+// - README prose: human-authored; a pin would block agents on a human edit
 
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -27,7 +28,6 @@ const manifests = [
   ),
 ]
 const action = ".github/actions/setup-node-pnpm/action.yml"
-const readme = "packages/zsh-lexicon/README.md"
 
 const { catalog } = readYaml("pnpm-workspace.yaml")
 
@@ -55,7 +55,6 @@ const sites = () => [
       step.uses?.startsWith("actions/setup-node@"),
     )?.with?.["node-version"],
   ],
-  [`${readme} "Node ≥ N"`, /Node ≥ (\d+)/.exec(read(readme))?.[1]],
 ]
 
 const major = v => /\d+/.exec(String(v ?? ""))?.[0]

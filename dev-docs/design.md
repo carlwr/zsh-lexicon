@@ -23,7 +23,7 @@ A standalone package of structured zsh knowledge:
 - parses vendored Yodl (`.yo`) into typed records
 - renders markdown
 
-Surface and posture: `packages/zsh-lexicon/README.md`. The static-scope guarantee is enforced — and described — by `packages/zsh-lexicon/src/test/static-scope.test.ts`.
+The static-scope guarantee is enforced — and described — by `packages/zsh-lexicon/src/test/static-scope.test.ts`.
 
 Not a grammar, not a tokenizer. Zsh is not generally parseable without running zsh; we take bounded, lexicon-aware wins that do not require shell execution.
 

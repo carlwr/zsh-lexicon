@@ -141,7 +141,7 @@ Docs describe the current shape; none keeps a second timeline. Exempt: decision 
 
 ### `SECURITY.md`
 
-Agents may not edit `SECURITY.md`; tell the user and suggest updates.
+Agents may not edit `SECURITY.md`; tell the user and suggest updates (don't suggest exact prose).
 
 ### Keeping the orientation skill fresh
 

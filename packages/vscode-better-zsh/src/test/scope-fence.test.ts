@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative, resolve, sep } from "node:path"
 import { describe, expect, test } from "vitest"
 
-// What the extension may reach for; the README advertises it. The source
-// scan names the allowed sites; the bundle scan covers bundled dependencies.
+// What the extension may reach for. The source scan names the allowed sites;
+// the bundle scan covers bundled dependencies.
 const SRC = resolve(__dirname, "..")
 const BUNDLE = resolve(SRC, "..", "out", "extension.js")
 

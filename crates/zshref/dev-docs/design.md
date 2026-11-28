@@ -89,7 +89,6 @@ Where else a token is documented, beyond its own record. A complement to the str
 
 External coverage:
 
-- `README.md`
 - `dev-docs/data-sync.md`
 - `dev-docs/cli-policy.md`
 

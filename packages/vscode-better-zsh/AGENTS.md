@@ -1,6 +1,6 @@
 # AGENTS.md — `better-zsh` (VS Code extension)
 
-VS Code extension package: editor providers and host-zsh execution. Design posture: `README.md`.
+VS Code extension package: editor providers and host-zsh execution.
 
 ## Layout
 
@@ -70,6 +70,6 @@ The zsh-path matrix harness (`scripts/testINTERACTIVE-zsh-path-matrix`) is CI/Do
 
 **Virtual workspaces: declared `true`, not `limited`**, though diagnostics and `source` links need on-disk files. VS Code's guidance allows `true` for partial support; `limited` would surface a notice for minor features. Disclose a limitation only where required, as unobtrusively as possible.
 
-**Two fence tests pin the trust surface** (`src/test/scope-fence.test.ts`, the chat-instructions fence under `src/test/build/`): a new spawn site, env read, filesystem write, or a non-ASCII character in the instructions fails them. Extend the allowlist deliberately; the extension `README.md` advertises what they pin.
+**Two fence tests pin the trust surface** (`src/test/scope-fence.test.ts`, the chat-instructions fence under `src/test/build/`): a new spawn site, env read, filesystem write, or a non-ASCII character in the instructions fails them. Extend the allowlist deliberately.
 
 **Extension unit tests run against a `vscode` stub** (`src/test/vscode-stub.ts`, aliased in `vitest.config.ts`): extend it when a provider needs more of the API.
