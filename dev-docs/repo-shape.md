@@ -36,7 +36,7 @@ An arrow reads "consumes, pinned by version"; its label is the mechanism:
              (model, at runtime) (ORT .wasm, at runtime)
 ```
 
-- workspace link: pnpm `workspace:*` onto the upstream's built `dist/`; freshness: `scripts/build/README.md`
+- workspace link: pnpm `workspace:*` onto the upstream's built `dist/`; freshness: `scripts/build/dev-docs/design.md`
 - release assets: zsh-lexicon's release tarballs, packed and vendored by `make vendor` — `crates/zshref/dev-docs/data-sync.md`
 - `zsh-lexicon-web` consumes `zsh-lexicon` at build time only — the index build; the browser bundle is `zsh-lexicon`-free (`packages/zsh-lexicon-web/AGENTS.md`)
 - zsh-lexicon is the only producer; the in-repo consumers are leaves with no consumer of their own

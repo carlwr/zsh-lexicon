@@ -87,7 +87,6 @@ Related:
 
 - Full logs: `pnpm qa:verbose`.
 - Escalation order: `dev-docs/testing.md`.
-- Build-script rationale: `scripts/build/README.md`.
 
 ```sh
 # after any edits:
@@ -122,7 +121,7 @@ Universal pattern: `dev-docs/packaging.md`. Project-specific bindings:
 - env var name: `ZL_SKIP_UPSTREAM`
 - upstream-readiness script: `scripts/build/upstream-ready.mjs`
 - build stamp: `scripts/build/build-stamp.mjs`
-- rationale: `scripts/build/README.md`
+- rationale: `scripts/build/dev-docs/design.md`
 
 Mid-wipe, the TS LSP can emit transient TS7016 ghosts for `<pkg>/dist/*` — ignore. Only a stale upstream is rebuilt, so the window is narrow.
 

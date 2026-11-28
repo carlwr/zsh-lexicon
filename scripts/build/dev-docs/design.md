@@ -1,6 +1,11 @@
-# Workspace Build Scripts
+---
+audience: maintainer
+read-when: changing workspace build scripts, gates or upstream freshness
+---
 
-Rationale only. Exact commands live in `package.json` and nearby scripts.
+# Design — workspace build scripts
+
+Rationale only. Exact commands: root `package.json` and `scripts/build/`.
 
 ## Aims
 
@@ -32,4 +37,4 @@ Rationale only. Exact commands live in `package.json` and nearby scripts.
 
 ## Enforcement
 
-- `pnpm test:scripts` / `pnpm qa`: every `scripts/build/*.test.mjs` (see `build-tasks.mjs`).
+- `pnpm test:scripts` / `pnpm qa`: every `scripts/build/*.test.mjs` (see `scripts/build/build-tasks.mjs`).
