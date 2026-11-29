@@ -269,7 +269,7 @@ The above rule applies to `Usage:` lines only. An "Options:" entry like `  [--qu
        be pretty
 
  $ prog -h
--Usage: prog [--pretty] [--verbose] 
+-Usage: prog [--pretty] [--verbose]
 -Options:
 -  --pretty
 -  --verbose
