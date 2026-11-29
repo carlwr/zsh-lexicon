@@ -45,7 +45,7 @@ Client configuration:
   command: zshref-mcp
   args:    none
 
-Setup per client:
+More on client setup:
   ",
     zshref::mcp_readme_url!(),
     "\n"

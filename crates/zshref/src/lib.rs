@@ -28,7 +28,7 @@ macro_rules! project_url {
     };
 }
 
-/// `zshref-mcp --help`'s pointer to per-client setup.
+/// `zshref-mcp --help`'s pointer to client setup.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! mcp_readme_url {
