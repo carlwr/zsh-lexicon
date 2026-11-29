@@ -31,7 +31,7 @@ describe("parseZshPath", () => {
       { toString: 1 },
       { kind: "invalid", raw: '{"toString":1}', reason: "not a string" },
     ],
-    [null, { kind: "default", binary: mkZshBinary("zsh") }],
+    [null, { kind: "disabled" }],
   ])("setting %j", (value, want) => {
     stub.config.set(settings.zshPath.key, value)
     expect(readZshPathConfig()).toEqual(want)

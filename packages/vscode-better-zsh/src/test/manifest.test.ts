@@ -49,7 +49,7 @@ describe("manifest", () => {
     expect(props[settings.zshPath.key]).toEqual({
       type: "string",
       scope: "machine",
-      default: "",
+      default: "off",
       markdownDescription: expect.stringContaining("`off`"),
     })
     expect(props["betterZsh.diagnostics.enabled"]).toMatchObject({

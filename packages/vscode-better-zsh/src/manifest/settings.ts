@@ -20,12 +20,12 @@ export const settings = {
   diagnosticsEnabled: setting("diagnostics.enabled", {
     scope: "resource",
     default: true,
-    markdownDescription: `Report syntax errors found by \`zsh -n\`. This is the only use of the host zsh: when off, no zsh is spawned for these files. To never run zsh at all, set \`#${BETTER_ZSH_CONFIG}.zshPath#\` to \`${ZSH_PATH_OFF}\`.`,
+    markdownDescription: `Report syntax errors found by \`zsh -n\`; takes effect only once \`#${BETTER_ZSH_CONFIG}.zshPath#\` is changed from its default, \`${ZSH_PATH_OFF}\`. This is the only use of the host zsh: when off, no zsh is spawned for these files.`,
   }),
   zshPath: setting("zshPath", {
     scope: "machine",
-    default: "",
-    markdownDescription: `Absolute path to the zsh binary used for diagnostics. Leave empty to use \`zsh\` from PATH; set to \`${ZSH_PATH_OFF}\` to never run zsh. Relative paths are rejected.`,
+    default: ZSH_PATH_OFF,
+    markdownDescription: `Absolute path to the zsh binary used for diagnostics. \`${ZSH_PATH_OFF}\` (the default) never runs zsh; leave empty to use \`zsh\` from PATH. Relative paths are rejected.`,
   }),
 }
 

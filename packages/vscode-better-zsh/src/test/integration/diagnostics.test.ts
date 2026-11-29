@@ -2,6 +2,7 @@ import * as assert from "node:assert"
 import { isNonEmpty } from "@carlwr/typescript-extra"
 import * as vscode from "vscode"
 import { ZSH_DIAGNOSTIC_SOURCE } from "../../ids"
+import { settings } from "../../manifest/settings"
 import {
   hasZsh,
   openFixture,
@@ -20,10 +21,18 @@ async function editAndSave(doc: vscode.TextDocument) {
   await doc.save()
 }
 
+// The host zsh is opt-in: `""` enables it, with `zsh` from PATH.
+const setZshPath = (value: string | undefined) =>
+  vscode.workspace
+    .getConfiguration()
+    .update(settings.zshPath.key, value, vscode.ConfigurationTarget.Global)
+
 suite("ZshDiagnostics", () => {
-  suiteSetup(function () {
+  suiteSetup(async function () {
     if (!hasZsh()) this.skip()
+    await setZshPath("")
   })
+  suiteTeardown(() => setZshPath(undefined))
 
   test("reports syntax error", async () => {
     const doc = await openFixture("syntax-error.zsh")

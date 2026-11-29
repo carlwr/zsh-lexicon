@@ -56,9 +56,10 @@ run_case() {
     vscode-test --label zsh-path-matrix "$@"
 }
 
+run_case unset __unset__ "$PATH" false 'disabled via betterZsh.zshPath=off' "$@"
 run_case off off "$PATH" false 'disabled via betterZsh.zshPath=off' "$@"
-run_case path-success __unset__ "$PATH" true "PATH lookup for zsh -> $real_zsh" "$@"
-run_case path-failure __unset__ "$pathless" false 'PATH lookup for zsh -> unresolved' "$@"
+run_case path-success '' "$PATH" true "PATH lookup for zsh -> $real_zsh" "$@"
+run_case path-failure '' "$pathless" false 'PATH lookup for zsh -> unresolved' "$@"
 run_case explicit-bad "$missing" "$PATH" false "configured path $missing (not found)" "$@"
 
 if [[ -n $real_zsh ]]; then
