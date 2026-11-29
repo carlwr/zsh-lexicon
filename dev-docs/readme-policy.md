@@ -18,6 +18,7 @@ Agents **MAY and should**:
 - inform the user about factual errors or omissions
 - when obviously needed, or explicitly asked by the user: suggest information to add (express as non-prose; e.g. convey the information as a bullet list or with incomplete sentences)
 - if the user asks for it: insert or replace individual words, terms and/or names of brands, tools, products etc.
+- copy intact line-chunks between human-authored files, if the user asks for it
 
 Note: assume that the user prefers to keep READMEs relatively light, and likely prefers to omit some details and non-critical caveats.
 
@@ -33,3 +34,4 @@ Agents **MAY NOT**:
 ## READMEs style guide
 
 - prefer to write out dirs with a trailing slash; `some/dir/`
+- many of the general `.md` rules, like "never enumerate or count `DocCategory`", do not apply to README files
