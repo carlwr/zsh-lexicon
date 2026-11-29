@@ -17,8 +17,7 @@ rust-version = "1.88"                   # floor: rmcp
 # Gitignored files can still be included here (cargo's packaging layer takes
 # precedence over .gitignore — exactly what lets the dual-mode build ship
 # `data/` even though it's gitignored).
-# gitignore-style patterns: anchored, or `README.md` matches at any depth
-# (`npm/*/README.md` would ship).
+# gitignore-style patterns: anchored, or a bare name matches at any depth.
 include = [
     "/src/**/*.rs",
     "/build.rs",

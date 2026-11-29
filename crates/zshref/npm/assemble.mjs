@@ -85,7 +85,9 @@ const directory = execFileSync("git", ["rev-parse", "--show-prefix"], {
   .trim()
   .replace(/\/$/, "")
 
-// the thin package's landing page, and the registry entry's: the MCP README
+// npm READMEs are the crate's own, not npm-only copies to keep in step: the
+// manifest's `readme` (crates.io's) for the fat package; the MCP README for
+// the thin one — also its landing page, and the registry entry's
 const mcpReadme = "README-MCP.md"
 if (!existsSync(join(crate, mcpReadme)))
   throw new Error(`no ${mcpReadme} in ${directory}`)
@@ -147,7 +149,7 @@ write(
   "package.json",
   `${JSON.stringify({ name: fat.name, ...shared, bin }, null, 2)}\n`,
 )
-copy(fat.dir, "README.md", join(here, meta.name, "README.md"))
+copy(fat.dir, "README.md", join(crate, meta.readme))
 copy(fat.dir, "LICENSE", join(crate, "LICENSE"))
 copy(fat.dir, "THIRD_PARTY_NOTICES.md", join(crate, "THIRD_PARTY_NOTICES.md"))
 copy(fat.dir, "launch.js", join(here, "launch.js"))
@@ -186,7 +188,7 @@ write(
     2,
   )}\n`,
 )
-copy(thin.dir, "README.md", join(here, `${meta.name}-mcp`, "README.md"))
+copy(thin.dir, "README.md", join(crate, mcpReadme))
 copy(thin.dir, "LICENSE", join(crate, "LICENSE"))
 write(
   thin.dir,

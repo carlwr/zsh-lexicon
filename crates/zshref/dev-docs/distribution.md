@@ -22,7 +22,7 @@ One tag, `zshref-v<version>`, feeds every channel.
 - MCP Registry `io.github.carlwr/zshref-mcp` — lists `@carlwr/zshref-mcp`; entry staged by `npm/assemble.mjs`
   - not the crate: the server needs `--features mcp`, which an entry cannot say
 
-Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and `scripts/third-party-notices` — three languages, no practical single source; a target change touches all three, plus the platform lists in `README.md` and `npm/zshref/README.md`. macOS x64 stays while it costs nothing (cross-built on the arm64 runner; ~26 % of macOS Homebrew installs at the time of writing) and goes with its GitHub runner, expected around fall 2027. No musl: no request.
+Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and `scripts/third-party-notices` — three languages, no practical single source; a target change touches all three, plus the platform list in `README.md`. macOS x64 stays while it costs nothing (cross-built on the arm64 runner; ~26 % of macOS Homebrew installs at the time of writing) and goes with its GitHub runner, expected around fall 2027. No musl: no request.
 
 ## Decisions
 
