@@ -11,8 +11,10 @@ name: Release VS Code extension
 # `0.1.x` pre-release users roll forward to stable `0.2.0` cleanly.
 #
 # `package` runs the workspace's dependency code without credentials;
-# `publish` holds them, installs the extension's locked dependencies without
-# lifecycle scripts, and runs only the publish tools.
+# `release-assets` and `publish` hold them: the first runs no dependency code,
+# the second installs the extension's locked dependencies without lifecycle
+# scripts and runs only the publish tools. The GitHub release goes first: it
+# can be deleted, a registry version cannot be re-published.
 #
 # Local rehearsal, act: `pnpm --filter better-zsh release:act`.
 
@@ -103,8 +105,57 @@ jobs:
           path: packages/vscode-better-zsh/better-zsh.vsix
           if-no-files-found: error
 
-  publish:
+  release-assets:
     needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: better-zsh-vsix
+          path: dist
+
+      # Listed on dry runs too: the rehearsal's view of what would ship.
+      - name: Checksum
+        working-directory: dist
+        run: |
+          sha256sum better-zsh.vsix > better-zsh.vsix.sha256
+          ls -l
+
+      # Tag runs that publish only: a dry run dispatched on a tag ref must not
+      # create or touch the GitHub release.
+      - name: Attest release assets
+        if: startsWith(github.ref, 'refs/tags/better-zsh-v') && (github.event_name == 'push' || inputs.dry_run == false)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/better-zsh.vsix
+
+      # Create-then-upload: a re-run after a partial failure finds the release
+      # already there. Pre-release follows the Marketplace's odd-minor rule.
+      # "Latest" on the repo's Releases page is zshref's: a stable release here
+      # opts out, or GitHub would hand it the badge.
+      - name: Attach release assets
+        if: startsWith(github.ref, 'refs/tags/better-zsh-v') && (github.event_name == 'push' || inputs.dry_run == false)
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          FLAG: ${{ needs.package.outputs.flag }}
+        run: |
+          version=${TAG#better-zsh-v}
+          pre=; [[ -z $FLAG ]] || pre=--prerelease
+          latest=; [[ -n $pre ]] || latest=--latest=false
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" $pre $latest \
+            --title "Better Zsh $version" \
+            --notes "The Better Zsh $version VSIX, for \`code --install-extension\`. Also on the VS Code Marketplace and Open VSX (\`carlwr.better-zsh\`)."
+          gh release upload "$TAG" --clobber better-zsh.vsix better-zsh.vsix.sha256
+
+  publish:
+    needs: [package, release-assets]
     runs-on: ubuntu-latest
     permissions:
       contents: read
