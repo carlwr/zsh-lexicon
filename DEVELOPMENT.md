@@ -2,6 +2,10 @@
 
 Repo-level notes; package detail lives in each package.
 
+## Agentic sessions
+
+It is recommended to invoke the `/orient` skill as the first thing in any agent session. This gets a derived, token-efficient project overview + further pointers into context.
+
 ## zsh-lexicon
 
 - `pnpm dump:refs` — the rendered lexicon as markdown, for visual QA; workflow: `packages/zsh-lexicon/AGENTS.md`
