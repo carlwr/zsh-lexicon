@@ -143,7 +143,7 @@ pub const VERSION_FLAG_HELP: &str = "print version";
 pub const PRETTY_HELP: &str = indoc! {"
     emit indented multi-line JSON
 
-    Not recommended for agents. Pretty-printing inflates output size by roughly 30-40% in tokens without adding information.
+    Not recommended for agents. Pretty-printing may inflate output tokens by ~70% without adding information.
 
     Default: compact JSON
     "};
