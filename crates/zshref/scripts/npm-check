@@ -45,6 +45,10 @@ same <($N --version) <($L --version) "--version"
 $N --bogus 2>/dev/null && :; n=$?
 $L --bogus 2>/dev/null && :; l=$?
 [[ $n == $l && $n != 0 ]] || die "exit code passthrough: native $n, launcher $l"
+# a reader that never reads: output past any pipe buffer meets a closed pipe
+$N list --limit=100000 | true && :; n=$?
+$L list --limit=100000 | true && :; l=$?
+[[ $n == $l && $n == 141 ]] || die "closed-reader status: native $n, launcher $l"
 $L docs --key echo >/dev/null
 msg "cli: launcher == native"
 

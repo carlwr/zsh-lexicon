@@ -4,6 +4,7 @@
 
 const { spawn } = require("node:child_process")
 const { existsSync, readdirSync } = require("node:fs")
+const { constants } = require("node:os")
 const { join } = require("node:path")
 
 const native = join(__dirname, "native")
@@ -38,5 +39,8 @@ module.exports = bin => {
     // re-raise, so the parent sees the same signal status
     for (const sig of signals) process.removeAllListeners(sig)
     process.kill(process.pid, signal)
+    // still alive: Node ignores this signal (SIGPIPE) — exit with the status
+    // a shell shows for it
+    process.exit(128 + constants.signals[signal])
   })
 }
