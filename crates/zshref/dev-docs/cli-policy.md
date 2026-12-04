@@ -70,6 +70,25 @@ Color:
 Top-level `--help`:
 - **MUST** specify/document environment variables that affect ANSI colors
 
+## Ending early: reader gone, signals
+
+_Reader gone:_ a write fails because nothing reads that stream any more (`prog | head`).
+
+- **MUST** on reader gone: stop at once; print nothing; end with a non-`0` status
+- **SHOULD** end as the platform's standard tools do — on Unix, killed by `SIGPIPE` (shell status `141`); where no signal ends it, exit `141`
+- **MUST** report any other failed write (disk full, I/O error): message on stderr, if writable; non-`0`
+- **MUST** on a termination signal (Ctrl-C, `SIGTERM`, `SIGHUP`): print nothing; end killed by that signal, not by an exit code, even `128+N`
+- **SHOULD** leave termination signals as the caller set them:
+  - default: the signal ends the process
+  - ignored (e.g. `nohup`): stays ignored
+  - cleanup needed: catch, clean up, re-raise
+- **note:** rationale:
+  - an early-closing reader is the pipeline author's choice — a message is noise; the status still says not all output was delivered
+  - the status reflects the program's writes, not the reader's reads: output that fits the pipe buffer is fully written — `0`
+  - under `set -o pipefail`, an early-closing reader fails the pipeline (`141`); scripts expecting that filter the status
+  - counter-position to the signal: handle the failed write in-program on every platform — one portable, tested error path ([references](#ending-early))
+  - a shell stops a script or loop on Ctrl-C only if the child died of the signal; an exit code, even `130`, lets it carry on
+
 ## Option-arguments (`--option=OPTION-ARG` etc.)
 
 - **MAY** accept both of the two forms `--option=OPTION-ARG` and `--option OPTION-ARG`
@@ -355,6 +374,8 @@ Commands:
 
 (for inspiration and background — opinions in mentioned references do not necessarily align with those of this document)
 
+### General
+
 - https://clig.dev/
   - archived: https://web.archive.org/web/20260421220553/https://clig.dev/
 - https://12factor.net/
@@ -366,3 +387,10 @@ Commands:
 - https://en.wikipedia.org/wiki/Unix_philosophy
   - related reading: http://www.ceri.memphis.edu/people/smalley/ESCI7205_misc_files/The_truth_about_Unix_cleaned.pdf
     - archived: https://web.archive.org/web/20260323102441/http://www.ceri.memphis.edu/people/smalley/ESCI7205_misc_files/The_truth_about_Unix_cleaned.pdf
+
+### Ending early
+
+- case for handling the failed write in-program, not by the signal (ripgrep): https://github.com/BurntSushi/ripgrep/issues/200#issuecomment-616884727
+  - archived: https://web.archive.org/web/20221209223550/https://github.com/BurntSushi/ripgrep/issues/200#issuecomment-616884727
+- whether a runtime should ignore `SIGPIPE` by default (Rust): https://github.com/rust-lang/rust/issues/62569
+  - archived: https://web.archive.org/web/20261107174143/https://github.com/rust-lang/rust/issues/62569
