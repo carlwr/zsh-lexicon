@@ -9,9 +9,7 @@ use std::io::{IsTerminal, Write};
 /// Compact JSON (single line + `\n`) by default; `--pretty` → indented.
 /// `batch` never calls this — it writes its own compact lines per request.
 pub fn emit(value: &Value, pretty: bool) -> std::io::Result<()> {
-    let mut stdout = std::io::stdout().lock();
-    stdout.write_all(render(value, pretty).as_bytes())?;
-    stdout.flush()
+    write_stdout(render(value, pretty).as_bytes())
 }
 
 /// Always emit indented JSON.
@@ -19,8 +17,41 @@ pub fn emit_pretty(value: &Value) -> std::io::Result<()> {
     emit(value, true)
 }
 
-/// A stdout reader that stopped early (`zshref list | head`): not a failure,
-/// so the run ends quietly with `0` — as ripgrep does.
+/// Write and flush, surfacing every error — `print!` would panic instead.
+pub fn write_stdout(bytes: &[u8]) -> std::io::Result<()> {
+    let mut stdout = std::io::stdout().lock();
+    stdout.write_all(bytes)?;
+    stdout.flush()
+}
+
+/// Restore `SIGPIPE`'s default action, which the Rust runtime sets to
+/// ignore: a write to a reader that has gone away (`zshref list | head`)
+/// then kills the process silently, as it kills C tools, and the parent
+/// sees the signal. Covers every write, dependencies' included. Call first
+/// in `main`.
+///
+/// Considered handling the `BrokenPipe` errors the ignored signal yields
+/// instead; picked the signal: to a parent, an exit code is no signal
+/// death, and each write path would need the handling.
+#[cfg(unix)]
+pub fn restore_sigpipe_default() {
+    // SAFETY: sets a disposition, installs no handler; nothing in the
+    // process relies on `SIGPIPE` being ignored.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
+#[cfg(not(unix))]
+pub fn restore_sigpipe_default() {}
+
+/// Exit status for a write to a reader that has gone away, where no
+/// `SIGPIPE` ended the process (Windows; the signal blocked): what a Unix
+/// shell shows for that signal (128 + 13), so `$?` is the same either way.
+pub const READER_GONE_EXIT: i32 = 141;
+
+/// A write to a reader that has gone away, surfaced as an error: answered
+/// with `READER_GONE_EXIT` and no message.
 pub fn is_broken_pipe(err: &anyhow::Error) -> bool {
     err.chain().any(|e| {
         e.downcast_ref::<std::io::Error>()
@@ -44,15 +75,17 @@ pub fn render(value: &Value, pretty: bool) -> String {
 /// implicit bad-input help stays on stderr. Display output uses
 /// `StyledStr::ansi()` when color is enabled so styling isn't lost
 /// (clap's `Display` strips ANSI). User errors → 2; internal errors → 1.
-pub fn handle_clap_error(err: clap::Error) -> i32 {
+/// A failed stdout write is returned; stderr writes are best-effort — with
+/// stderr gone, the exit code is all that can report.
+pub fn handle_clap_error(err: clap::Error) -> std::io::Result<i32> {
     match err.kind() {
         ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
-            write_to_stdout(&err);
-            0
+            write_to_stdout(&err)?;
+            Ok(0)
         }
         ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
             write_to_stderr(&err);
-            2
+            Ok(2)
         }
         ErrorKind::InvalidValue
         | ErrorKind::UnknownArgument
@@ -80,23 +113,23 @@ pub fn handle_clap_error(err: clap::Error) -> i32 {
                     "hint: to fuzzy-search names, use: zshref search --query <QUERY>"
                 );
             }
-            2
+            Ok(2)
         }
         _ => {
             let _ = err.print();
-            1
+            Ok(1)
         }
     }
 }
 
-fn write_to_stdout(err: &clap::Error) {
+fn write_to_stdout(err: &clap::Error) -> std::io::Result<()> {
     let rendered = err.render();
-    let mut stdout = std::io::stdout().lock();
-    let _ = if stdout_wants_color() {
-        write!(stdout, "{}", rendered.ansi())
+    let text = if stdout_wants_color() {
+        rendered.ansi().to_string()
     } else {
-        write!(stdout, "{rendered}")
+        rendered.to_string()
     };
+    write_stdout(text.as_bytes())
 }
 
 fn write_to_stderr(err: &clap::Error) {

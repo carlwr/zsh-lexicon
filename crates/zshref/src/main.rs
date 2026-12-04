@@ -1,15 +1,17 @@
 //! `zshref` — the CLI binary.
 
 use anyhow::Result;
+use std::io::Write;
 use zshref::tools::ToolSet;
 use zshref::{cli, lexicon};
 
 fn main() {
+    cli::restore_sigpipe_default();
     let code = match run() {
         Ok(code) => code,
-        Err(err) if cli::is_broken_pipe(&err) => 0,
+        Err(err) if cli::is_broken_pipe(&err) => cli::READER_GONE_EXIT,
         Err(err) => {
-            eprintln!("zshref: {err:#}");
+            let _ = writeln!(std::io::stderr(), "zshref: {err:#}");
             1
         }
     };

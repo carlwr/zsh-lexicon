@@ -69,6 +69,10 @@ indoc = "2"
 rmcp = { version = "3.4", default-features = false, features = ["server", "transport-io"], optional = true }
 tokio = { version = "1", features = ["rt", "macros"], optional = true }
 
+# Restores `SIGPIPE`'s default action.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # `build.rs` checks `index.json.version` before the crate compiles against a
 # stale data source.
 [build-dependencies]

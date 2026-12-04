@@ -1,6 +1,6 @@
 //! `zshref batch` — JSONL loop over `Tool::call`. Each non-empty stdin
 //! line: `{"tool":"<name>","input":{...}}` → one compact-JSON stdout line.
-//! Per-request errors are in-band; exit 0 unless stdin I/O fails.
+//! Per-request errors are in-band; exit 0 unless I/O fails.
 //!
 //! Programmatic callers must drain stdout concurrently with the stdin write
 //! (e.g. write on a thread). Stdout (matches × `mdBody`) easily exceeds the

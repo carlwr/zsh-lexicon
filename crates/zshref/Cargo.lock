@@ -1466,6 +1466,7 @@ dependencies = [
  "clap_complete",
  "indoc",
  "jsonschema",
+ "libc",
  "proptest",
  "regex",
  "rmcp",

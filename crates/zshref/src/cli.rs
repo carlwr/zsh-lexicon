@@ -11,8 +11,9 @@ use anyhow::Result;
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{Arg, ArgAction, ArgMatches, Command, ValueHint};
 use serde_json::{Map, Value, json};
+use std::io::Write;
 
-pub use crate::output::is_broken_pipe;
+pub use crate::output::{READER_GONE_EXIT, is_broken_pipe, restore_sigpipe_default, write_stdout};
 
 /// `--pretty` is accepted at any position on any subcommand, but is a no-op
 /// outside the JSON-emitting ones. `Arg::hide(true)` keeps a no-op `--pretty`
@@ -321,15 +322,15 @@ pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Resu
         Ok(m) => m,
         Err(err) => {
             let hint = positional_hint(&err, &cmd, tool_set);
-            let code = output::handle_clap_error(err);
+            let code = output::handle_clap_error(err)?;
             if let Some(hint) = hint {
-                eprintln!("\nhint: {hint}");
+                let _ = writeln!(std::io::stderr(), "\nhint: {hint}");
             }
             return Ok(code);
         }
     };
     let Some((sub_name, sub_matches)) = matches.subcommand() else {
-        return Ok(render_help(cmd, None));
+        return render_help(cmd, None);
     };
     let pretty = optional_flag(&matches, "pretty") || optional_flag(sub_matches, "pretty");
 
@@ -343,7 +344,7 @@ pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Resu
             ErrorKind::ArgumentConflict,
             format!("'--category' does not apply to '{sub_name}'"),
         );
-        return Ok(output::handle_clap_error(err));
+        return Ok(output::handle_clap_error(err)?);
     }
 
     match sub_name {
@@ -352,12 +353,10 @@ pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Resu
                 .get_one::<clap_complete::Shell>("shell")
                 .expect("clap enforces required");
             let mut cmd_for_completions = build_cli(tool_set, lexicon, BuildMode::Completions);
-            clap_complete::generate(
-                shell,
-                &mut cmd_for_completions,
-                help::BIN,
-                &mut std::io::stdout(),
-            );
+            // Buffered: `generate` panics on a failed write.
+            let mut script = Vec::new();
+            clap_complete::generate(shell, &mut cmd_for_completions, help::BIN, &mut script);
+            output::write_stdout(&script)?;
             Ok(0)
         }
         "info" => {
@@ -371,7 +370,7 @@ pub fn dispatch(mut cmd: Command, tool_set: &ToolSet, lexicon: &Lexicon) -> Resu
         "batch" => crate::batch::run(tool_set, lexicon),
         "help" => {
             let command = sub_matches.get_one::<String>("command").map(String::as_str);
-            Ok(render_help(cmd, command))
+            render_help(cmd, command)
         }
         sub => {
             let tool = tool_set
@@ -502,14 +501,14 @@ fn shell_word(arg: &str, stray: bool) -> String {
     }
 }
 
-fn render_help(mut cmd: Command, subcommand: Option<&str>) -> i32 {
+fn render_help(mut cmd: Command, subcommand: Option<&str>) -> Result<i32> {
     let args = match subcommand {
         Some(sub) => vec![help::BIN, sub, "--help"],
         None => vec![help::BIN, "--help"],
     };
     match cmd.try_get_matches_from_mut(args) {
-        Ok(_) => 0,
-        Err(err) => output::handle_clap_error(err),
+        Ok(_) => Ok(0),
+        Err(err) => Ok(output::handle_clap_error(err)?),
     }
 }
 

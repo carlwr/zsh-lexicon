@@ -163,7 +163,7 @@ pub fn batch_long(tool_set: &ToolSet, lexicon: &Lexicon) -> String {
           "error": "..."
         }}
 
-        Per-request errors are in-band. Exit code is 0 unless stdin I/O fails. The protocol requires one response line per request.
+        Per-request errors are in-band. Exit code is 0 unless I/O fails. The protocol requires one response line per request.
 
         `input` follows the tool's `inputSchema`; see `zshref schema --help`.
     "#}

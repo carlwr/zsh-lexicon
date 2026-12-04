@@ -9,7 +9,7 @@ use rmcp::model::{
 use rmcp::service::{RequestContext, ServerInitializeError};
 use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt};
 use serde_json::Value;
-use std::io::IsTerminal;
+use std::io::{IsTerminal, Write};
 use std::sync::Arc;
 use zshref::lexicon::Lexicon;
 use zshref::tools::ToolSet;
@@ -62,25 +62,40 @@ fn main() {
         .skip(1)
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
-    let code = match run(&args) {
+    let action = decide(&args, std::io::stdin().is_terminal());
+    // Terminal output ends as the CLI's does when its reader goes away; the
+    // server's writes keep the ignored `SIGPIPE`: a vanished client is a
+    // transport error it reports.
+    let serving = action == Action::Run;
+    if !serving {
+        cli::restore_sigpipe_default();
+    }
+    let code = match run(action) {
         Ok(code) => code,
+        Err(err) if !serving && cli::is_broken_pipe(&err) => cli::READER_GONE_EXIT,
         Err(err) => {
-            eprintln!("{BIN}: {err:#}");
+            let _ = writeln!(std::io::stderr(), "{BIN}: {err:#}");
             1
         }
     };
     std::process::exit(code);
 }
 
-fn run(args: &[String]) -> Result<i32> {
-    match decide(args, std::io::stdin().is_terminal()) {
-        Action::Help => print!("{HELP}"),
-        Action::Version => println!("{BIN} {}", cli::version_string(&lexicon::load_lexicon()?)),
+fn run(action: Action) -> Result<i32> {
+    let mut stderr = std::io::stderr();
+    match action {
+        Action::Help => cli::write_stdout(HELP.as_bytes())?,
+        Action::Version => {
+            let version = cli::version_string(&lexicon::load_lexicon()?);
+            cli::write_stdout(format!("{BIN} {version}\n").as_bytes())?;
+        }
         Action::BadArg(arg) => {
-            eprintln!("{BIN}: unexpected argument '{arg}'\n{}", usage!());
+            let _ = writeln!(stderr, "{BIN}: unexpected argument '{arg}'\n{}", usage!());
             return Ok(2);
         }
-        Action::TtyHint => eprint!("{TTY_HINT}"),
+        Action::TtyHint => {
+            let _ = write!(stderr, "{TTY_HINT}");
+        }
         Action::Run => serve()?,
     }
     Ok(0)
