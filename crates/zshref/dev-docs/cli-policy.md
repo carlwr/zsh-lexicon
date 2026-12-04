@@ -32,7 +32,11 @@ _The text under this section may only be edited by humans. It may not be edited 
 
 **Consequence:** We must handle this permission, should we get it by the user invoking `--help`, with care.
 
-In the above, "user" can be replaced with "a human developer" or "an agent"/"an AI model". Humans pay with time and cognitive load. AI models pay with token costs and attention dilution.
+In the above, "user" can be either:
+- "a human developer"
+  - he/she pays in the currency of time and cognitive load
+- "an agent"/"an AI model"
+  - it pays with the currency of token costs and attention dilution
 
 ---
 
