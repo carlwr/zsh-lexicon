@@ -132,3 +132,37 @@ jobs:
       # on macOS.
       - run: xvfb-run -a pnpm --filter better-zsh exec -- bash -c 'pnpm build && tsc -p tsconfig.vscode-test.json && scripts/testINTERACTIVE-zsh-path-matrix'
       - run: xvfb-run -a pnpm testINTERACTIVE:electron-bundled
+
+  # The extension on the OSes `integration` does not reach: unit tests, then
+  # the Electron suite against the staged extension, its zsh-backed suites
+  # skipping where no zsh is installed (Windows). Steps spelled out, not
+  # `testINTERACTIVE:electron`: its runner is zsh, and its marker asks for
+  # xvfb-run (consent-markers.test.mjs) — a hosted runner has no desktop to
+  # take over. Remote-only: act runs Linux containers.
+  extension-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    env:
+      ZL_SKIP_UPSTREAM: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm --filter @carlwr/zsh-lexicon build
+      - run: pnpm --filter better-zsh test
+      - run: pnpm --filter better-zsh build
+      - run: pnpm --filter better-zsh exec tsc -p tsconfig.vscode-test.json
+      # Outside the package, as the zsh runner's temp dir: VS Code's IPC
+      # socket lives here, and macOS caps a socket path at 103 chars.
+      - run: pnpm --filter better-zsh exec vscode-test --label integration
+        env:
+          VSCODE_TEST_USER_DATA: ${{ runner.temp }}/ud

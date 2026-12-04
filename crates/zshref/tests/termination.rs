@@ -112,6 +112,10 @@ fn other_write_failure_is_reported() {
 
 /// No handler: each signal ends the process as itself, silently — a shell
 /// stops a script on Ctrl-C only then, not on an exit code.
+///
+/// Untested on Windows: a Ctrl-C there reaches every process on the console,
+/// the test runner included. Nothing installs a console-control handler (no
+/// tokio `signal` feature), so the default ends the process.
 #[cfg(unix)]
 #[test]
 fn termination_signal_ends_the_process_as_itself() {

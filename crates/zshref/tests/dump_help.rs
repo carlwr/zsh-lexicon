@@ -54,9 +54,10 @@ fn binary_tools() -> Vec<String> {
 #[test]
 fn print_tools_matches_binary_tool_set() {
     // `scripts/` stays out of the `.crate`: from an unpacked package there is
-    // no script to drift.
-    if !dump_help_script().exists() {
-        eprintln!("skipped: no scripts/dump-help (packaged crate)");
+    // no script to drift. Windows runs no shebang script; the drift is
+    // platform-independent, caught on Unix.
+    if !dump_help_script().exists() || cfg!(windows) {
+        eprintln!("skipped: no runnable scripts/dump-help");
         return;
     }
     assert_eq!(

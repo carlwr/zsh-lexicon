@@ -53,15 +53,19 @@ describe("buildZshEnv", () => {
 })
 
 describe("execZsh", () => {
-  test("scriptFile: written to a temp file passed last, removed afterwards", async () => {
-    const r = await execZsh(mkZshBinary("/bin/sh"), {
-      args: ["-c", 'printf "%s\n" "$1"; cat "$1"', "sh"],
-      scriptFile: "echo hi",
-    })
-    const [file, ...content] = r.stdout.split("\n")
-    expect(content.join("\n")).toBe("echo hi")
-    expect(existsSync(file ?? "")).toBe(false)
-  })
+  // `/bin/sh` stands in for zsh; Windows has neither.
+  test.skipIf(process.platform === "win32")(
+    "scriptFile: written to a temp file passed last, removed afterwards",
+    async () => {
+      const r = await execZsh(mkZshBinary("/bin/sh"), {
+        args: ["-c", 'printf "%s\n" "$1"; cat "$1"', "sh"],
+        scriptFile: "echo hi",
+      })
+      const [file, ...content] = r.stdout.split("\n")
+      expect(content.join("\n")).toBe("echo hi")
+      expect(existsSync(file ?? "")).toBe(false)
+    },
+  )
 })
 
 describe("toRunResult", () => {

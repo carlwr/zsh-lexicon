@@ -113,3 +113,59 @@ jobs:
       # there anyway. Drop once that fix ships.
       - name: Drop the unpacked crate
         run: rm -rf crates/zshref/target/package
+
+  # The embedded lexicon for `native`, whose runners then need neither Node
+  # nor zsh — as the release build matrix does it.
+  vendored-data:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: make vendor
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: vendored-data
+          path: crates/zshref/data
+          retention-days: 1
+          if-no-files-found: error
+
+  # The test suite on the other shipped OSes; `rust` holds every other gate.
+  # Windows is best-effort: where its semantics differ (signals, a reader
+  # gone), tests assert less or skip rather than the code bending to match.
+  # Remote-only: act runs Linux containers.
+  native:
+    needs: vendored-data
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: crates/zshref
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vendored-data
+          path: crates/zshref/data
+
+      - name: Test
+        working-directory: crates/zshref
+        env:
+          ZSHREF_DATA_SOURCE: vendored
+        run: cargo test --all-features --locked
