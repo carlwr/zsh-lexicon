@@ -205,13 +205,6 @@ input[type="number"]:focus {
   padding-left: 0.8em;
   color: var(--fg-mute);
 }
-.md code:not(pre code) {
-  background: var(--bg-code);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 0.08em 0.35em;
-  font-size: 0.88em;
-}
 .md pre {
   background: var(--bg-code);
   border: 1px solid var(--border);
@@ -223,6 +216,13 @@ input[type="number"]:focus {
   background: transparent;
   border: 0;
   padding: 0;
+}
+.md code:not(pre code) {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.08em 0.35em;
+  font-size: 0.88em;
 }
 
 /* Shiki dual-theme: variable-driven so the same markup follows data-theme. */
