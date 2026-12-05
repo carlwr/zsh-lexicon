@@ -1,9 +1,9 @@
 <script lang="ts">
   import "../app.css"
   import type { Snippet } from "svelte"
+  import ThemeToggle from "#lib/components/ThemeToggle.svelte"
+  import { MODEL_ID } from "#nlp"
   import { resolve } from "$app/paths"
-  import ThemeToggle from "$lib/components/ThemeToggle.svelte"
-  import { MODEL_ID } from "$nlp"
 
   let { children }: { children: Snippet } = $props()
 </script>

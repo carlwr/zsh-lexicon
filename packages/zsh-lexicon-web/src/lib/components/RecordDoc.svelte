@@ -1,11 +1,17 @@
 <script lang="ts">
   // One record, whole: the permalink's view.
+
+  import { errMsg } from "#lib/errors.ts"
+  import { renderInline } from "#lib/markdown.ts"
+  import {
+    findRecord,
+    plainClick,
+    recordView,
+    searchIsBehind,
+  } from "#lib/view.ts"
+  import { getTextArtifacts, type RecordId, type TextArtifacts } from "#nlp"
   import { afterNavigate } from "$app/navigation"
   import { resolve } from "$app/paths"
-  import { errMsg } from "$lib/errors"
-  import { renderInline } from "$lib/markdown"
-  import { findRecord, plainClick, recordView, searchIsBehind } from "$lib/view"
-  import { getTextArtifacts, type RecordId, type TextArtifacts } from "$nlp"
   import Md from "./Md.svelte"
 
   let { want }: { want: RecordId } = $props()

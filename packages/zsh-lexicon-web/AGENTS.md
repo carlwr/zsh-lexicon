@@ -6,8 +6,8 @@ Static SPA: NLP search over zsh-lexicon records — plus the Node-side NLP toolc
 
 Decisions only; the dependency list is `package.json`:
 
-- `adapter-static` (`svelte.config.js`) — one prerendered page, no server, no fallback; relative paths throughout
-- TypeScript strict + `noUncheckedIndexedAccess`; svelte-check's include reaches `nlp/` and `scripts/` too (`svelte.config.js`)
+- `adapter-static` (`sveltekit()` in `vite.config.ts`) — one prerendered page, no server, no fallback; relative paths throughout
+- TypeScript strict + `noUncheckedIndexedAccess`; svelte-check's include reaches `nlp/` and `scripts/` too (`tsconfig.json`)
 - one embedder, one model (BGE-small), two runtimes: ORT-Web in the browser, `onnxruntime-node` on the Node side
   - versions: transformers.js's pins; may differ, even be pre-releases (`pnpm why onnxruntime-web onnxruntime-node`)
   - no test runs ORT-Web: the browser sanity test runs on `onnxruntime-node`
@@ -31,7 +31,7 @@ Alternatives ruled out:
   - `nlp/node/` — everything that reads the lexicon or the model
     - the evals: `nlp/node/eval/`
     - every path, and what each dir holds: `nlp/node/paths.ts`
-- `src/` — the app only; reaches `nlp/` through `$nlp` (`kit.alias`, `svelte.config.js`), nothing else
+- `src/` — the app only; reaches `nlp/` through `#nlp` (`imports`, `package.json`), nothing else
 - `scripts/` — the `tsx` entry points behind the `package.json` scripts, and `fetch-model`; the node tier's CLI face, so they import it deep
 - `tests/` — Vitest
   - `tests/app/`, `tests/nlp/{core,browser,node}/` by the tier under test

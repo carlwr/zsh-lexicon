@@ -3,9 +3,10 @@
 // `nlp/browser`, `src`) carries no Node builtin and no Node-side package, and
 // each of its tiers reaches only the tiers beneath it; the Node side
 // (`nlp/node`, `scripts`) never imports the browser modules or the app; the
-// app's one door into `nlp/` is the `$nlp` alias — the facade file, not the
-// dir. Type-only imports count too: the seam is absolute. `vite build` is the
-// fence's other half — this test names the offender before the bundle breaks.
+// app's one door into `nlp/` is the `#nlp` subpath import — the facade file,
+// not the dir. Type-only imports count too: the seam is absolute. `vite build`
+// is the fence's other half — this test names the offender before the bundle
+// breaks.
 
 import { readdirSync, readFileSync } from "node:fs"
 import { builtinModules, createRequire } from "node:module"
@@ -21,7 +22,8 @@ interface Tier {
   roots: string[]
   /** No Node builtin, no `FORBIDDEN_PACKAGES`. */
   browser: boolean
-  /** The `$…` specifiers the tier may use; none by default. */
+  /** The `#…` (package.json `imports`) and `$…` (SvelteKit) specifiers the
+   * tier may use; none by default. */
   alias?: RegExp
   /** Relative imports must land under one of these. */
   within?: string[]
@@ -42,7 +44,7 @@ const TIERS: Tier[] = [
     roots: ["src"],
     browser: true,
     within: ["src"],
-    alias: /^(\$lib|\$app)(\/|$)|^\$nlp$/,
+    alias: /^(#lib|\$app)\/|^#nlp$/,
   },
   {
     name: "node",
@@ -118,7 +120,7 @@ const tierOf = (file: string): Tier | undefined => {
 function breach(file: string, specifier: string): string | null {
   const tier = tierOf(file)
   if (!tier) return "untiered source file"
-  if (specifier.startsWith("$"))
+  if (/^[#$]/.test(specifier))
     return tier.alias?.test(specifier) ? null : `no such alias for ${tier.name}`
   if (specifier.startsWith(".")) {
     const target = resolve(dirname(file), specifier)
@@ -205,12 +207,13 @@ describe("import fence", () => {
     ["src/lib/x.ts", "../../nlp/node/paths", "leaves src"],
     ["src/lib/x.ts", "../../nlp/browser", "leaves src"],
     ["src/lib/x.ts", "../../tests/_helpers", "leaves src"],
-    ["src/lib/x.ts", "$nlp/core/rank", "no such alias for src"],
+    ["src/lib/x.ts", "#nlp/core/rank", "no such alias for src"],
+    ["src/lib/x.ts", "$lib/view", "no such alias for src"],
     ["src/lib/x.ts", "./view", null],
     ["src/lib/x.ts", "../app.css", null],
-    ["src/lib/x.ts", "$lib/view", null],
+    ["src/lib/x.ts", "#lib/view.ts", null],
     ["src/lib/x.ts", "$app/state", null],
-    ["src/lib/x.ts", "$nlp", null],
+    ["src/lib/x.ts", "#nlp", null],
     ["nlp/browser/x.ts", "yaml", "Node-side package yaml"],
     ["nlp/browser/x.ts", "../node/paths", "leaves browser"],
     ["nlp/browser/x.ts", "../core/rank", null],
@@ -218,7 +221,8 @@ describe("import fence", () => {
     ["nlp/browser.ts", "./browser/search", null],
     ["nlp/core/x.ts", "../browser/search", "leaves core"],
     ["nlp/core/x.ts", "../node/paths", "leaves core"],
-    ["nlp/core/x.ts", "$nlp", "no such alias for core"],
+    ["nlp/core/x.ts", "#nlp", "no such alias for core"],
+    ["nlp/node/x.ts", "#nlp", "no such alias for node"],
     ["nlp/core/x.ts", "zod", null],
     ["nlp/node/x.ts", "node:fs", null],
     ["nlp/node/x.ts", "yaml", null],

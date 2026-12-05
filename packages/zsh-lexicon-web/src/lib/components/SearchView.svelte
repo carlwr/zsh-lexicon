@@ -1,7 +1,7 @@
 <script lang="ts">
   // The search: mounting it loads the full artifacts, vectors included.
   import { tick } from "svelte"
-  import { errMsg } from "$lib/errors"
+  import { errMsg } from "#lib/errors.ts"
   import {
     allTicked,
     coldMessage,
@@ -15,7 +15,7 @@
     saveSearch,
     summaryLine,
     viewState,
-  } from "$lib/view"
+  } from "#lib/view.ts"
   import {
     type Artifacts,
     categoryCounts,
@@ -25,7 +25,7 @@
     onModelProgress,
     recordKey,
     search,
-  } from "$nlp"
+  } from "#nlp"
   import CategoryFilter from "./CategoryFilter.svelte"
   import ResultCard from "./ResultCard.svelte"
 

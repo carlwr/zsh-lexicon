@@ -2,8 +2,8 @@
   // Presentational: all input via props, so its structure is unit-testable in
   // isolation.
 
-  import { renderInline } from "$lib/markdown"
-  import { type Hit, recordHref } from "$lib/view"
+  import { renderInline } from "#lib/markdown.ts"
+  import { type Hit, recordHref } from "#lib/view.ts"
   import ClampedBody from "./ClampedBody.svelte"
 
   let { match, label }: { match: Hit; label: string } = $props()

@@ -1,9 +1,23 @@
+import adapter from "@sveltejs/adapter-static"
 import { sveltekit } from "@sveltejs/kit/vite"
+import { vitePreprocess } from "@sveltejs/vite-plugin-svelte"
 import { defaultClientConditions } from "vite"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
-  plugins: [sveltekit()],
+  plugins: [
+    sveltekit({
+      preprocess: vitePreprocess(),
+      // No `fallback`: the one prerendered page gets relative asset paths, so
+      // the build serves from any base path; `strict` fails it if a dynamic
+      // route returns.
+      adapter: adapter({
+        precompress: false,
+        strict: true,
+      }),
+      prerender: { entries: ["*"] },
+    }),
+  ],
   // transformers.js + ORT-Web ship WASM/binary assets that should not be
   // touched by Vite's optimizer; the runtime fetches them from a CDN.
   optimizeDeps: { exclude: ["@huggingface/transformers"] },

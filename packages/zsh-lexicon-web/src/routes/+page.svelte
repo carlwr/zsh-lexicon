@@ -3,10 +3,10 @@
   // else the search. Links change only the query, so navigating between the
   // two swaps the view without leaving the page.
   import type { Snapshot } from "@sveltejs/kit"
+  import RecordDoc from "#lib/components/RecordDoc.svelte"
+  import SearchView from "#lib/components/SearchView.svelte"
+  import { recordParam, type SavedSearch } from "#lib/view.ts"
   import { page } from "$app/state"
-  import RecordDoc from "$lib/components/RecordDoc.svelte"
-  import SearchView from "$lib/components/SearchView.svelte"
-  import { recordParam, type SavedSearch } from "$lib/view"
 
   let want = $derived(recordParam(page.url))
   let searchView = $state.raw<ReturnType<typeof SearchView>>()

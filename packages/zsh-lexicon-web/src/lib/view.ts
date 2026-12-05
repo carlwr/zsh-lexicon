@@ -11,7 +11,7 @@ import {
   type RecordText,
   recordKey,
   sameRecord,
-} from "$nlp"
+} from "#nlp"
 
 // Check order is the contract: earlier wins, so an error or cold embedder is
 // never masked by a later results/empty branch.
@@ -93,8 +93,11 @@ export function recordHref(rec: RecordId): string {
 
 /** The record a URL links to; null when it links to none (the search). Split
  * at the first `/`: categories never hold one, ids may. A malformed value is
- * still a record wanted — one that matches nothing. */
-export function recordParam(url: URL): RecordId | null {
+ * still a record wanted — one that matches nothing. Takes what it reads, so
+ * SvelteKit's read-only `page.url` passes as is. */
+export function recordParam(url: {
+  readonly searchParams: Pick<URLSearchParams, "get">
+}): RecordId | null {
   const r = url.searchParams.get(RECORD_PARAM)
   if (r === null) return null
   const at = r.indexOf("/")

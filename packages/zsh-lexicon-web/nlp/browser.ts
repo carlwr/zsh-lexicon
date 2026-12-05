@@ -1,4 +1,4 @@
-// The app's one door into `nlp/`: what `src/` may import (`$nlp`), and all
+// The app's one door into `nlp/`: what `src/` may import (`#nlp`), and all
 // of it — the import fence pins the door, this file its width.
 
 export type { Artifacts, TextArtifacts } from "./browser/artifacts"

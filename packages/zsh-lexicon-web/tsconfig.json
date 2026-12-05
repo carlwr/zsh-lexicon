@@ -1,5 +1,5 @@
 {
-  "extends": ["../../tsconfig.base.json", "./.svelte-kit/tsconfig.json"],
+  "extends": ["../../tsconfig.base.json", "$app/tsconfig"],
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -8,5 +8,8 @@
     "sourceMap": true,
     "target": "ES2022",
     "lib": ["DOM", "DOM.Iterable", "ES2022", "WebWorker"]
-  }
+  },
+  // svelte-check covers the NLP and the scripts too, beside the app
+  "include": ["src", "tests", "nlp", "scripts", "vite.config.ts"],
+  "exclude": ["src/service-worker"]
 }

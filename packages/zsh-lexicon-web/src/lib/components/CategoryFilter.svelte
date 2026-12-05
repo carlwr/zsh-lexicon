@@ -1,8 +1,8 @@
 <script lang="ts">
   // The category multi-select: a popover with per-category counts, collapsed
   // by default; it floats, so opening it never reflows the controls beside it.
-  import { allTicked, categorySummary } from "$lib/view"
-  import type { Category } from "$nlp"
+  import { allTicked, categorySummary } from "#lib/view.ts"
+  import type { Category } from "#nlp"
 
   let {
     categories,
