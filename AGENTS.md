@@ -152,7 +152,7 @@ Agents may not edit `SECURITY.md`; tell the user and suggest updates (don't sugg
 
 If making commits:
 
-- until the first stable release, commits need not be atomic: `main` is a working record; stricter rules come with that release
+- until the first stable release, commits need not be atomic: `main` is a working record; from the first stable release, typical established commit conventions should be used
 - subject line: **imperative**, every clause — `cap x; test y`, never `x cap; y tests` or `x pads`
 - subject line max 55 chars; shorter is better
 - **subject line only** — **commit bodies are FORBIDDEN**
