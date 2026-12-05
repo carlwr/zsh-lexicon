@@ -110,24 +110,6 @@ Values:
 If the setting `betterZsh.zshPath` is `"off"` (the default), syntax checking is disabled, regardless of the `betterZsh.diagnostics.enabled` value.
 
 
-## Companion projects
-
-- [`zsh-lexicon`] — a TypeScript library; creates the zsh reference that this extension bundles
-- [`zsh-lexicon-web`] — web app for natural-language retrieval from the zsh docs corpus
-- [`zshref`] — a CLI
-- [`zshref-mcp`] — an MCP server
-
-<a name="ref_ai"></a>
-
-## `README.md` by a human, code by LLMs
-
-This `README.md` file is written entirely by me, Carl, a human developer. Agentic tools have [not been allowed][readme-policy] to make edits, suggest phrasing or even suggest corrections to its prose, except for spelling fixes. Agentic tab-complete has been disabled. The same goes for any `README*.md` and any `SECURITY.md` within this repo.
-
-Other than that, almost everything in this repo is written by LLMs. I-the-human have directed the development, designed the data structures and made the architectural choices. Further, I _have_ closely reviewed (at minimum:) all code related to security surfaces; to the best of my ability.
-
-The models used, at least up until the public _0.1.0_ release, were mostly _Opus 5.x 1M_ and _GPT-{5.6..6.2}_, with dashes of _DeepSeek V4 Pro_. These models were used through [Claude Code], [Codex], [`opencode`] and occasionally [Cursor].
-
-
 ## Where to get it
 
 This extension is available through:
@@ -158,6 +140,24 @@ The semantic highlighting scopes this extension defines can be read in the file 
 The extension vendors VS Code's default _shell grammar_: `shell-unix-bash.tmLanguage.json`, which is itself converted from `jeff-hykin/better-shell-syntax`. Please send any grammar improvement requests and bug reports to the [original upstream repo].
 
 This extension copies the VS Code upstream grammar intact, except for a modification to use the zsh scope name.
+
+
+## Companion projects
+
+- [`zsh-lexicon`] — a TypeScript library; creates the zsh reference that this extension bundles
+- [`zsh-lexicon-web`] — web app for natural-language retrieval from the zsh docs corpus
+- [`zshref`] — a CLI
+- [`zshref-mcp`] — an MCP server
+
+<a name="ref_ai"></a>
+
+## `README.md` by a human, code by LLMs
+
+This `README.md` file is written entirely by me, Carl, a human developer. Agentic tools have [not been allowed][readme-policy] to make edits, suggest phrasing or even suggest corrections to its prose, except for spelling fixes. Agentic tab-complete has been disabled. The same goes for any `README*.md` and any `SECURITY.md` within this repo.
+
+Other than that, almost everything in this repo is written by LLMs. I-the-human have directed the development, designed the data structures and made the architectural choices. Further, I _have_ closely reviewed (at minimum:) all code related to security surfaces; to the best of my ability.
+
+The models used, at least up until the public _0.1.0_ release, were mostly _Opus 5.x 1M_ and _GPT-{5.6..6.2}_, with dashes of _DeepSeek V4 Pro_. These models were used through [Claude Code], [Codex], [`opencode`] and occasionally [Cursor].
 
 
 <!-- this repo -->
