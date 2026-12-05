@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "assist": {
     "enabled": true,
     "actions": {
@@ -36,6 +36,18 @@
     "formatter": {
       "semicolons": "asNeeded",
       "arrowParentheses": "asNeeded"
+    }
+  },
+  // Markdown follows `dev-docs/style-md.md`, and README prose is the
+  // author's; YAML keeps its hand-aligned trailing comments.
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": false
     }
   },
   "linter": {
