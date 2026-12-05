@@ -1,12 +1,9 @@
-# Pre-release: `open-pull-requests-limit: 0` pauses version-update PRs
-# (security updates still open); restore to 5 at release.
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 0
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
@@ -23,7 +20,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 0
     # upload-artifact stays on v5: act's artifact server rejects v6, v7
     # (nektos/act#6021, #6022), and release workflows rehearse under act.
     # Hosted runners force its node20 onto Node 24, with a warning annotation.
@@ -39,12 +35,10 @@ updates:
       - "/.github/actions/*"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 0
   - package-ecosystem: "cargo"
     directory: "/crates/zshref"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 0
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
