@@ -31,7 +31,7 @@ Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and 
 - _hand-rolled, not cargo-dist:_ its npm installer is the postinstall shape above, its npm publish is token-only, it owns the release workflow, and the project has one maintainer.
 - _launcher, not symlinked binaries:_ npm `bin` entries must be files inside the package; a JS stub per bin is the portable form. The launcher spawns exactly the bundled binary and forwards argv, stdio, environment, exit status and signals — nothing else; `scripts/npm-check` holds it to that.
 - _both packages own the `zshref-mcp` command:_ a global install of both collides.
-- _Homebrew: a formula in the general tap, from the first stable release:_ `Formula/zshref.rb` in `carlwr/homebrew-tap`
+- _Homebrew: a formula in the general tap:_ `Formula/zshref.rb` in `carlwr/homebrew-tap`
   - `--features mcp`: both binaries
   - no `head`: `data/` is gitignored, so a clone builds only via the Node toolchain
   - `url` (the crates.io `.crate`) and `sha256`: bumped by hand per release
@@ -44,7 +44,7 @@ Targets: the workflow's build matrix. The same list sits in `tests/msrv.rs` and 
 - `@carlwr/zshref-mcp` exists from the earlier TS alpha: no manual publish, the old publisher grant is re-pointed; a version number the TS alpha used is burned — the crate version must be past it
   - _pending:_ `npm deprecate` the TS alpha versions the Rust-backed package supersedes; on JSR, deprecate the package outright and revoke its trusted-publisher grant
 - the workflow skips a version already on the registry, so the tag that follows a manual publish completes the pair
-- prerelease dist-tags: root `dev-docs/packaging.md` (`latest` moves by hand)
+- prerelease dist-tags: root `dev-docs/packaging.md`
 
 ## Rehearsal
 
@@ -65,5 +65,3 @@ gh release download zshref-v<version> -p SHA256SUMS -p 'zshref-aarch64-apple-dar
 gh attestation verify /tmp/rel/zshref-aarch64-apple-darwin.tar.gz --repo carlwr/zsh-lexicon
 # releases cut before the repo rename (up to zshref-v0.1.0-alpha.3): --repo carlwr/better-zsh
 ```
-
-Unpinned `cargo binstall zshref` and `cargo install zshref` fail while every version is a prerelease (`*` matches none).
