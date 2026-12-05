@@ -6,6 +6,7 @@
 [![npm](https://img.shields.io/npm/v/@carlwr/zshref-mcp?logo=npm)](https://www.npmjs.com/package/@carlwr/zshref-mcp)
 [![MCP Registry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0%2Fservers%2Fio.github.carlwr%252Fzshref-mcp%2Fversions%2Flatest&query=%24.server.version&prefix=v&label=MCP%20Registry)](https://registry.modelcontextprotocol.io/?q=zshref)
 [![crates.io](https://img.shields.io/crates/v/zshref?logo=rust)](https://crates.io/crates/zshref)
+[![Homebrew](https://img.shields.io/badge/Homebrew-carlwr%2Ftap%2Fzshref-informational?logo=homebrew)](https://github.com/carlwr/homebrew-tap)
 
 [![macOS](https://img.shields.io/badge/macOS-arm64%20%7C%20x64-informational?logo=apple)](https://github.com/carlwr/zsh-lexicon/releases?q=zshref-v&expanded=true)
 [![Linux](https://img.shields.io/badge/Linux-arm64%20%7C%20x64-informational?logo=linux)](https://github.com/carlwr/zsh-lexicon/releases?q=zshref-v&expanded=true)
