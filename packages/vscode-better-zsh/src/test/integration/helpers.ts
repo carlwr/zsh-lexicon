@@ -1,5 +1,6 @@
 import * as assert from "node:assert"
 import { execFileSync } from "node:child_process"
+import { readFileSync } from "node:fs"
 import * as fs from "node:fs/promises"
 import * as os from "node:os"
 import * as path from "node:path"
@@ -12,6 +13,12 @@ import { ZSH_DIAGNOSTIC_SOURCE, ZSH_LANG_ID } from "../../ids"
 export const pkgDir = path.resolve(__dirname, "../../..")
 const fixtureDir = path.join(pkgDir, "test-fixtures")
 
+// `<publisher>.<name>`, as VS Code identifies an installed extension.
+const { publisher, name } = JSON.parse(
+  readFileSync(path.join(pkgDir, "package.json"), "utf8"),
+) as { publisher: string; name: string }
+export const EXT_ID = `${publisher}.${name}`
+
 export const hasZsh = cached(() => {
   try {
     execFileSync("zsh", ["--version"])
@@ -21,10 +28,29 @@ export const hasZsh = cached(() => {
   }
 })
 
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+
+/**
+ * Wait out the `onLanguage` activation that registers the providers; a
+ * request before it gets VS Code's built-in answer (word-based highlights)
+ * instead. Waits rather than calls `activate()`, which would mask a broken
+ * activation event.
+ */
+async function activated(timeoutMs = 15000) {
+  const ext = vscode.extensions.getExtension(EXT_ID)
+  assert.ok(ext, `extension ${EXT_ID} not found`)
+  const end = Date.now() + timeoutMs
+  while (!ext.isActive) {
+    assert.ok(Date.now() < end, `extension ${EXT_ID} did not activate`)
+    await sleep(50)
+  }
+}
+
 /** Show `doc`, then give providers `delay` ms to settle. */
 async function shown(doc: vscode.TextDocument, delay: number) {
   await vscode.window.showTextDocument(doc)
-  await new Promise(r => setTimeout(r, delay))
+  if (doc.languageId === ZSH_LANG_ID) await activated()
+  await sleep(delay)
   return doc
 }
 

@@ -1,16 +1,10 @@
 import * as assert from "node:assert"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { runtimeZshDataPaths } from "@carlwr/zsh-lexicon/assets"
 import * as vscode from "vscode"
 import { outAsset } from "../../manifest"
-import { highlightTexts, openFixture, pkgDir } from "../integration/helpers"
-
-// `<publisher>.<name>`, as VS Code identifies an installed extension.
-const { publisher, name } = JSON.parse(
-  readFileSync(join(pkgDir, "package.json"), "utf8"),
-) as { publisher: string; name: string }
-const EXT_ID = `${publisher}.${name}`
+import { EXT_ID, highlightTexts, openFixture } from "../integration/helpers"
 
 function assertExists(path: string) {
   assert.ok(existsSync(path), `expected file ${path} to exist`)
