@@ -21,9 +21,10 @@ updates:
     schedule:
       interval: "weekly"
     # upload-artifact stays on v5: act's artifact server rejects v6, v7
-    # (nektos/act#6021, #6022), and release workflows rehearse under act.
-    # Hosted runners force its node20 onto Node 24, with a warning annotation.
-    # Raise by hand once those issues close.
+    # (nektos/act#6021, #6022; v6 still fails in act 0.2.99, though #6021 is
+    # closed), and release workflows rehearse under act. Hosted runners force
+    # its node20 onto Node 24, with a warning annotation. Raise by hand once a
+    # released act accepts the target major.
     ignore:
       - dependency-name: "actions/upload-artifact"
         update-types: ["version-update:semver-major"]
