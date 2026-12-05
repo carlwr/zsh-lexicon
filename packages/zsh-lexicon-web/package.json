@@ -45,7 +45,7 @@
     "@carlwr/fastcheck-utils": "catalog:",
     "@carlwr/zsh-lexicon": "workspace:*",
     "@sveltejs/adapter-static": "^3.0.10",
-    "@sveltejs/kit": "^2.70.3",
+    "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@types/node": "catalog:",
     "fast-check": "catalog:",
