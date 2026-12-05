@@ -51,12 +51,18 @@ maintenance, support, updates, enhancements, or modifications.
 
 ---
 
+## (MIT OR Apache-2.0) AND Unicode-3.0
+
+- unicode-normalization 0.1.26
+
 ## Apache-2.0
 
-- rmcp 3.4.1
+- rmcp 3.12.1
+- unicode-general-category 1.1.0
 
 ## Apache-2.0 OR MIT
 
+- const-oid 0.10.3
 - equivalent 1.0.2
 - indexmap 2.14.2
 - pin-project-lite 0.2.17
@@ -71,10 +77,11 @@ maintenance, support, updates, enhancements, or modifications.
 ## MIT
 
 - bytes 1.12.1
+- mio 1.2.4
 - schemars 1.2.2
 - slab 0.4.12
 - strsim 0.11.1
-- tokio 1.53.1
+- tokio 1.54.1
 - tokio-util 0.7.19
 - tracing 0.1.44
 - tracing-core 0.1.36
@@ -87,15 +94,18 @@ maintenance, support, updates, enhancements, or modifications.
 - anstyle-parse 1.0.0
 - anstyle-query 1.1.5
 - anstyle-wincon 3.0.11
-- anyhow 1.0.104
+- anyhow 1.0.105
 - bitflags 2.13.2
+- block-buffer 0.12.1
 - cfg-if 1.0.5
-- chrono 0.4.45
-- clap 4.6.7
-- clap_builder 4.6.7
-- clap_complete 4.6.11
+- clap 4.6.10
+- clap_builder 4.6.10
+- clap_complete 4.6.12
 - clap_lex 1.1.1
 - colorchoice 1.0.5
+- cpufeatures 0.3.1
+- crypto-common 0.2.2
+- digest 0.11.3
 - dyn-clone 1.0.20
 - errno 0.3.14
 - futures 0.3.34
@@ -108,21 +118,35 @@ maintenance, support, updates, enhancements, or modifications.
 - futures-util 0.3.34
 - getrandom 0.4.3
 - hashbrown 0.17.1
+- hybrid-array 0.4.15
 - is_terminal_polyfill 1.70.2
 - itoa 1.0.18
-- libc 0.2.189
-- num-traits 0.2.19
+- libc 0.2.191
 - once_cell 1.21.4
 - once_cell_polyfill 1.70.2
+- percent-encoding 2.3.2
 - ref-cast 1.0.27
 - serde 1.0.229
 - serde_core 1.0.229
-- serde_json 1.0.151
+- serde_json 1.0.154
+- sha2 0.11.3
+- socket2 0.6.5
 - terminal_size 0.4.4
 - thiserror 2.0.21
+- typenum 1.20.1
 - windows-link 0.2.1
 - windows-sys 0.61.2
 
 ## Unlicense OR MIT
 
+- jiff 1.1.0
+- jiff-core 1.1.0
 - memchr 2.8.3
+
+## Zlib
+
+- foldhash 0.2.0
+
+## Zlib OR Apache-2.0 OR MIT
+
+- tinyvec 1.13.3
