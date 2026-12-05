@@ -1,5 +1,15 @@
 # Better Zsh
 
+[![ci](https://img.shields.io/github/actions/workflow/status/carlwr/zsh-lexicon/ci.yml?branch=main&logo=github&label=ci)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/carlwr/zsh-lexicon)](https://github.com/carlwr/zsh-lexicon/blob/main/packages/vscode-better-zsh/LICENSE)
+
+[![VS Code Marketplace](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcarlwr.gallery.vsassets.io%2F_apis%2Fpublic%2Fgallery%2Fpublisher%2Fcarlwr%2Fextension%2Fbetter-zsh%2Flatest%2Fassetbyname%2FMicrosoft.VisualStudio.Code.Manifest&query=%24.version&prefix=v&label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=carlwr.better-zsh)
+[![Open VSX](https://img.shields.io/open-vsx/v/carlwr/better-zsh?label=Open%20VSX)](https://open-vsx.org/extension/carlwr/better-zsh)
+
+[![ubuntu](https://img.shields.io/github/check-runs/carlwr/zsh-lexicon/main?nameFilter=integration&label=ubuntu&logo=ubuntu)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci.yml?query=branch%3Amain)
+[![macOS](https://img.shields.io/github/check-runs/carlwr/zsh-lexicon/main?nameFilter=extension-native%20%28macos-latest%29&label=macOS&logo=apple)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci.yml?query=branch%3Amain)
+[![Windows](https://img.shields.io/github/check-runs/carlwr/zsh-lexicon/main?nameFilter=extension-native%20%28windows-latest%29&label=Windows)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci.yml?query=branch%3Amain)
+
 > [!NOTE]
 >
 > This `README.md` file is written entirely by me, Carl, a human developer.

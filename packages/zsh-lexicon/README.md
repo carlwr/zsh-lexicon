@@ -1,5 +1,14 @@
 # `zsh-lexicon` TypeScript library/npm package
 
+[![ci](https://img.shields.io/github/actions/workflow/status/carlwr/zsh-lexicon/ci.yml?branch=main&logo=github&label=ci)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci.yml)
+[![API docs](https://img.shields.io/website?url=https%3A%2F%2Fcarlwr.github.io%2Fzsh-lexicon%2Fdocs%2F&label=API%20docs)](https://carlwr.github.io/zsh-lexicon/docs/)
+[![license](https://img.shields.io/github/license/carlwr/zsh-lexicon)](https://github.com/carlwr/zsh-lexicon/blob/main/packages/zsh-lexicon/LICENSE)
+
+[![npm](https://img.shields.io/npm/v/@carlwr/zsh-lexicon?logo=npm)](https://www.npmjs.com/package/@carlwr/zsh-lexicon)
+[![types](https://img.shields.io/npm/types/@carlwr/zsh-lexicon?logo=typescript)](https://www.npmjs.com/package/@carlwr/zsh-lexicon)
+[![node](https://img.shields.io/node/v/@carlwr/zsh-lexicon?logo=nodedotjs)](https://www.npmjs.com/package/@carlwr/zsh-lexicon)
+[![JSON](https://img.shields.io/github/v/release/carlwr/zsh-lexicon?filter=zsh-lexicon-v*&label=JSON&logo=json)](https://github.com/carlwr/zsh-lexicon/releases?q=zsh-lexicon-v&expanded=true)
+
 > [!NOTE]
 >
 > This `README.md` file is written entirely by me, Carl, a human developer.

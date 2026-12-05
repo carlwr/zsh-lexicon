@@ -1,5 +1,9 @@
 # `zsh-lexicon-web` — _showcasing natural-language retrieval from [`zsh-lexicon`]'s structured zsh knowledge_
 
+[![web app](https://img.shields.io/website?url=https%3A%2F%2Fcarlwr.github.io%2Fzsh-lexicon%2F&label=web%20app)](https://carlwr.github.io/zsh-lexicon/)
+[![ci](https://img.shields.io/github/actions/workflow/status/carlwr/zsh-lexicon/ci.yml?branch=main&logo=github&label=ci)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/carlwr/zsh-lexicon)](https://github.com/carlwr/zsh-lexicon/blob/main/packages/zsh-lexicon-web/LICENSE)
+
 > [!NOTE]
 >
 > This `README.md` file is written entirely by me, Carl, a human developer.

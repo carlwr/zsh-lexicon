@@ -2,6 +2,19 @@
 
 _structured zsh knowledge, made available in a few different forms_
 
+[![ci](https://img.shields.io/github/actions/workflow/status/carlwr/zsh-lexicon/ci.yml?branch=main&logo=github&label=ci)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci.yml)
+[![ci (zshref)](https://img.shields.io/github/actions/workflow/status/carlwr/zsh-lexicon/ci-rust.yml?branch=main&logo=github&label=ci%20%28zshref%29)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci-rust.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/carlwr/zsh-lexicon/github-code-scanning%2Fcodeql?branch=main&logo=github&label=CodeQL)](https://github.com/carlwr/zsh-lexicon/actions/workflows/github-code-scanning/codeql)
+[![license](https://img.shields.io/github/license/carlwr/zsh-lexicon)](https://github.com/carlwr/zsh-lexicon/blob/main/LICENSE)
+
+| | |
+|:--|:--|
+| [`zsh-lexicon`] | [![npm](https://img.shields.io/npm/v/@carlwr/zsh-lexicon?logo=npm)](https://www.npmjs.com/package/@carlwr/zsh-lexicon) [![types](https://img.shields.io/npm/types/@carlwr/zsh-lexicon?logo=typescript)](https://www.npmjs.com/package/@carlwr/zsh-lexicon) [![JSON](https://img.shields.io/github/v/release/carlwr/zsh-lexicon?filter=zsh-lexicon-v*&label=JSON&logo=json)](https://github.com/carlwr/zsh-lexicon/releases?q=zsh-lexicon-v&expanded=true) [![API docs](https://img.shields.io/website?url=https%3A%2F%2Fcarlwr.github.io%2Fzsh-lexicon%2Fdocs%2F&label=API%20docs)](https://carlwr.github.io/zsh-lexicon/docs/) |
+| [`zsh-lexicon-web`] | [![web app](https://img.shields.io/website?url=https%3A%2F%2Fcarlwr.github.io%2Fzsh-lexicon%2F&label=web%20app)](https://carlwr.github.io/zsh-lexicon/) |
+| [`vscode-better-zsh`] | [![VS Code Marketplace](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcarlwr.gallery.vsassets.io%2F_apis%2Fpublic%2Fgallery%2Fpublisher%2Fcarlwr%2Fextension%2Fbetter-zsh%2Flatest%2Fassetbyname%2FMicrosoft.VisualStudio.Code.Manifest&query=%24.version&prefix=v&label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=carlwr.better-zsh) [![Open VSX](https://img.shields.io/open-vsx/v/carlwr/better-zsh?label=Open%20VSX)](https://open-vsx.org/extension/carlwr/better-zsh) |
+| [`zshref`] | [![crates.io](https://img.shields.io/crates/v/zshref?logo=rust)](https://crates.io/crates/zshref) [![npm](https://img.shields.io/npm/v/@carlwr/zshref?logo=npm)](https://www.npmjs.com/package/@carlwr/zshref) |
+| [`zshref-mcp`] | [![npm](https://img.shields.io/npm/v/@carlwr/zshref-mcp?logo=npm)](https://www.npmjs.com/package/@carlwr/zshref-mcp) [![MCP Registry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0%2Fservers%2Fio.github.carlwr%252Fzshref-mcp%2Fversions%2Flatest&query=%24.server.version&prefix=v&label=MCP%20Registry)](https://registry.modelcontextprotocol.io/?q=zshref) |
+
 This repo is the monorepo for the `zsh-lexicon` umbrella project.
 
 > [!NOTE]

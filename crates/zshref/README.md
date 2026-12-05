@@ -1,5 +1,16 @@
 # `zshref` — _a command-line reference for zsh syntax_
 
+[![ci](https://img.shields.io/github/actions/workflow/status/carlwr/zsh-lexicon/ci-rust.yml?branch=main&logo=github&label=ci)](https://github.com/carlwr/zsh-lexicon/actions/workflows/ci-rust.yml)
+[![license](https://img.shields.io/github/license/carlwr/zsh-lexicon)](https://github.com/carlwr/zsh-lexicon/blob/main/crates/zshref/LICENSE)
+[![msrv](https://img.shields.io/crates/msrv/zshref?logo=rust)](https://crates.io/crates/zshref)
+
+[![crates.io](https://img.shields.io/crates/v/zshref?logo=rust)](https://crates.io/crates/zshref)
+[![npm](https://img.shields.io/npm/v/@carlwr/zshref?logo=npm)](https://www.npmjs.com/package/@carlwr/zshref)
+
+[![macOS](https://img.shields.io/badge/macOS-arm64%20%7C%20x64-informational?logo=apple)](https://github.com/carlwr/zsh-lexicon/releases?q=zshref-v&expanded=true)
+[![Linux](https://img.shields.io/badge/Linux-arm64%20%7C%20x64-informational?logo=linux)](https://github.com/carlwr/zsh-lexicon/releases?q=zshref-v&expanded=true)
+[![Windows](https://img.shields.io/badge/Windows-x64-informational)](https://github.com/carlwr/zsh-lexicon/releases?q=zshref-v&expanded=true)
+
 > [!NOTE]
 >
 > This `README.md` file is written entirely by me, Carl, a human developer.
