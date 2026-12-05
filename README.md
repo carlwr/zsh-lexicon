@@ -341,7 +341,7 @@ examples:
 [orient-skill]: https://github.com/carlwr/zsh-lexicon/blob/snapshot-for-readmes-0/skills/orient/SKILL.md
 [`overview`]: https://github.com/carlwr/zsh-lexicon/blob/snapshot-for-readmes-0/skills/orient/scripts/overview
 
-### The CLI and MCP are evaluated using `agent-vivisection`
+### The CLI and MCP are evaluated using [`agent-vivisection`]
 
 Context: The [MCP server][`zshref-mcp`] is obviously a _tool for agents_. The [CLI][`zshref`] is similarly _designed primarily for agent use_.
 
