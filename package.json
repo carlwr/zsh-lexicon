@@ -42,7 +42,7 @@
     "cli:qa": "node scripts/build/quiet-run.mjs cli:qa"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
+    "@biomejs/biome": "^2.6.9",
     "@carlwr/fastcheck-utils": "catalog:",
     "@carlwr/typescript-extra": "catalog:",
     "typescript": "catalog:",

@@ -3,14 +3,14 @@ packages:
 
 # Versions more than one manifest declares; each manifest names `catalog:`.
 catalog:
-  "@carlwr/fastcheck-utils": ^0.7.1
-  "@carlwr/typescript-extra": 0.13.0
-  "@types/node": ^22.20.4
-  fast-check: ^4.10.2
-  tsdown: ^0.23.0
+  "@carlwr/fastcheck-utils": ^0.7.3
+  "@carlwr/typescript-extra": 0.14.0
+  "@types/node": ^22.20.7
+  fast-check: ^4.11.0
+  tsdown: ^0.23.8
   tsx: ^4.23.15
   typescript: ^6.0.3
-  vitest: ^5.0.2
+  vitest: ^5.1.2
   yaml: ^2.9.1
 
 # pnpm >=11: `allowBuilds` replaces the old `onlyBuiltDependencies` list; an
