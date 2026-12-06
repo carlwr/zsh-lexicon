@@ -122,8 +122,10 @@ jobs:
           path: packages/zsh-lexicon/.aux/release
 
       # Runs on dry runs too: skipping it would leave npm's publish preflight
-      # untested until a real tag. A version already on the registry is
-      # skipped, so a re-run after a partial failure completes the release.
+      # untested until a real tag. That preflight refuses a version already on
+      # the registry, so rehearse after the version bump. A real run skips such
+      # a version instead, so a re-run after a partial failure completes the
+      # release.
       # The unpacked directory, not the tarball: npm's OIDC exchange does not
       # run for a tarball spec.
       # The npm the Node image ships predates that exchange (npm >= 11.5.1) —

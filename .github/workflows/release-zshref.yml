@@ -288,9 +288,10 @@ jobs:
       # (npm >= 11.5.1), so a pinned newer one runs through npx — a global
       # self-upgrade breaks under act.
       # Fat package first: the thin one depends on it at this exact version.
-      # A version already on the registry is skipped, so a re-run after a
+      # A real run skips a version already on the registry, so a re-run after a
       # partial failure — or after a manual first publish — completes the pair.
-      # Runs on dry runs too — `--dry-run` packs and previews, never publishes.
+      # Runs on dry runs too — `--dry-run` packs and previews, never publishes,
+      # and fails on a version already published: rehearse after the bump.
       - name: npm publish (Trusted Publishing + provenance)
         env:
           DRY: ${{ needs.check.outputs.publish != 'true' && '--dry-run' || '' }}
