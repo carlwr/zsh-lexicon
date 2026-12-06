@@ -39,6 +39,8 @@ These examples use `npx` and so needs no separate install step.
 claude mcp add zshref -- npx -y @carlwr/zshref-mcp
 ```
 
+[![Install in VS Code](https://img.shields.io/badge/VS%20Code-install%20MCP%20server-informational)][vscode-install]
+
 _VS Code_, _Cursor_: add the following block to a file, depending on the editor:
 - _VS Code_: `.mcp.json` in a workspace, or a user-global `~/.copilot/mcp-config.json`
 - _Cursor_: `.cursor/mcp.json` in a workspace, or a user-global `~/.cursor/mcp.json`
@@ -217,6 +219,7 @@ The models used, at least up until the public _0.1.0_ release, were mostly _Opus
 [`opencode`]: https://opencode.ai/
 [Cursor]: https://www.cursor.com
 [`npx`]: https://docs.npmjs.com/cli/commands/npx
+[vscode-install]: https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522zshref%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540carlwr%252Fzshref-mcp%2522%255D%257D
 [zsh]: https://en.wikipedia.org/wiki/Z_shell
 [zsh-repo-docs]: https://github.com/zsh-users/zsh/tree/master/Doc
 [MCP]: https://en.wikipedia.org/wiki/Model_Context_Protocol

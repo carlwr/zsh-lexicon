@@ -48,6 +48,8 @@ The zsh features will be active for files the editor considers to be zsh files.
 > [!TIP]
 >
 > You might also want to install [zshref-mcp][`zshref-mcp`], by the same author as this extension. Adding it to VS Code, or some other code editor, gives agents access to a bundled zsh reference (actually, the same reference that provide the hover docs of this extension).
+>
+> [![Install in VS Code](https://img.shields.io/badge/VS%20Code-install%20MCP%20server-informational)][vscode-install-mcp]
 
 > [!NOTE]
 >
@@ -188,6 +190,7 @@ The models used, at least up until the public _0.1.0_ release, were mostly _Opus
 [`zsh-lexicon-web`]: https://github.com/carlwr/zsh-lexicon/tree/main/packages/zsh-lexicon-web#readme
 [`zshref`]: https://github.com/carlwr/zsh-lexicon/tree/main/crates/zshref#readme
 [`zshref-mcp`]: https://github.com/carlwr/zsh-lexicon/blob/main/crates/zshref/README-MCP.md
+[vscode-install-mcp]: https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522zshref%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540carlwr%252Fzshref-mcp%2522%255D%257D
 
 <!-- external -->
 [zsh]: https://en.wikipedia.org/wiki/Z_shell
