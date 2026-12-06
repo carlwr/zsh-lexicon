@@ -1,7 +1,7 @@
 {
   "name": "@carlwr/zsh-lexicon",
   "description": "Structured zsh reference data parsed from official zsh documentation",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "author": {
     "name": "carlwr",

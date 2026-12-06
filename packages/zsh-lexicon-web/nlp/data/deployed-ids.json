@@ -1,5 +1,5 @@
 {
-  "lexicon": "0.1.0",
+  "lexicon": "0.1.1",
   "records": [
     "arith_op/!",
     "arith_op/!=",
