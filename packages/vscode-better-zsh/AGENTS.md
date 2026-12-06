@@ -48,7 +48,10 @@ A stable Marketplace release needs `icon` plus gallery presentation assets in th
 
 ## Agent access
 
-No Language Model tools; the MCP server is the agent-facing surface over the same reference. Registering it from the extension (VS Code's MCP server definition provider API): after `zshref-mcp`'s first stable release.
+No Language Model tools; the MCP server is the agent-facing surface over the same reference.
+
+- not registered from the extension (VS Code's MCP server definition provider API): VS Code may start a registered server unasked — a process and an npm fetch, against the README's offline and trust claims
+- users install it themselves: root `crates/zshref/README-MCP.md` carries a VS Code install link
 
 ## Testing scope
 
