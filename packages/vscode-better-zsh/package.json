@@ -1,7 +1,7 @@
 {
   "name": "better-zsh",
   "description": "Zsh language support: hovers and completions from the zsh manual, syntax checks, snippets, and function navigation",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "repository": {
     "type": "git",
