@@ -57,12 +57,11 @@ maintenance, support, updates, enhancements, or modifications.
 
 ## Apache-2.0
 
-- rmcp 3.12.1
+- rmcp 3.15.0
 - unicode-general-category 1.1.0
 
 ## Apache-2.0 OR MIT
 
-- const-oid 0.10.3
 - equivalent 1.0.2
 - indexmap 2.14.2
 - pin-project-lite 0.2.17
@@ -81,7 +80,7 @@ maintenance, support, updates, enhancements, or modifications.
 - schemars 1.2.2
 - slab 0.4.12
 - strsim 0.11.1
-- tokio 1.54.1
+- tokio 1.54.2
 - tokio-util 0.7.19
 - tracing 0.1.44
 - tracing-core 0.1.36
@@ -96,16 +95,12 @@ maintenance, support, updates, enhancements, or modifications.
 - anstyle-wincon 3.0.11
 - anyhow 1.0.105
 - bitflags 2.13.2
-- block-buffer 0.12.1
 - cfg-if 1.0.5
 - clap 4.6.10
 - clap_builder 4.6.10
 - clap_complete 4.6.12
 - clap_lex 1.1.1
 - colorchoice 1.0.5
-- cpufeatures 0.3.1
-- crypto-common 0.2.2
-- digest 0.11.3
 - dyn-clone 1.0.20
 - errno 0.3.14
 - futures 0.3.34
@@ -118,7 +113,6 @@ maintenance, support, updates, enhancements, or modifications.
 - futures-util 0.3.34
 - getrandom 0.4.3
 - hashbrown 0.17.1
-- hybrid-array 0.4.15
 - is_terminal_polyfill 1.70.2
 - itoa 1.0.18
 - libc 0.2.191
@@ -126,14 +120,12 @@ maintenance, support, updates, enhancements, or modifications.
 - once_cell_polyfill 1.70.2
 - percent-encoding 2.3.2
 - ref-cast 1.0.27
-- serde 1.0.229
-- serde_core 1.0.229
-- serde_json 1.0.154
-- sha2 0.11.3
+- serde 1.0.230
+- serde_core 1.0.230
+- serde_json 1.0.157
 - socket2 0.6.5
 - terminal_size 0.4.4
 - thiserror 2.0.21
-- typenum 1.20.1
 - windows-link 0.2.1
 - windows-sys 0.61.2
 
