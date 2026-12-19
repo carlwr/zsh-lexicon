@@ -117,9 +117,9 @@
     "@carlwr/typescript-extra": "catalog:"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
+    "@arethetypeswrong/cli": "^0.18.6",
     "@carlwr/fastcheck-utils": "catalog:",
-    "@microsoft/api-extractor": "^7.60.2",
+    "@microsoft/api-extractor": "^7.61.0",
     "@types/node": "catalog:",
     "ajv": "^8.20.0",
     "fast-check": "catalog:",
